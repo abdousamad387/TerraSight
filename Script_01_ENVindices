@@ -1,0 +1,308 @@
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║     TERRASIGHT v1.0 — Script 01 : ENVIRONMENTAL INDICES         ║
+// ║     NDVI · EVI · SAVI · EVI2 · NDWI · MNDWI · BSI · NBR · NDBI ║
+// ║     Landsat 5/7/8/9 harmonized — 2000-2025 — West Africa        ║
+// ║     Author : Abdou Samad Faye — UAM Dakar, Senegal              ║
+// ║     Project: terrasight-490400                                   ║
+// ╚══════════════════════════════════════════════════════════════════╝
+
+// ══ IMPORTANT : Colle Script00Config ENTIER juste au-dessus ════════
+
+// ════════════════════════════════════════════════════════════════════
+// 1. ANNUAL INDEX COLLECTION — WEST AFRICA 2000-2025
+// ════════════════════════════════════════════════════════════════════
+var AOI = REGIONS.westAfrica.geom;
+
+print('⏳ Building annual index collection 2000-2025...');
+print('   Region: West Africa | Scale: 1km | Landsat 5+7+8+9');
+
+var waAnnual = ee.ImageCollection(
+  TS.years.map(function(year) {
+    year = ee.Number(year);
+    var start = ee.Date.fromYMD(year, 1, 1);
+    var end   = ee.Date.fromYMD(year, 12, 31);
+    var col   = getLandsat(start, end, AOI, 20);
+    var comp  = col.median();
+    var idx   = computeIndices(comp);
+    return idx
+      .set('year', year)
+      .set('system:time_start', start.millis())
+      .set('system:time_end',   end.millis());
+  })
+);
+
+print('✅ Annual collection ready — size:', waAnnual.size());
+
+// ════════════════════════════════════════════════════════════════════
+// 2. BASELINE vs RECENT COMPOSITES
+// ════════════════════════════════════════════════════════════════════
+var baseline = waAnnual.filter(ee.Filter.lte('year', 2002)).median();
+var recent   = waAnnual.filter(ee.Filter.gte('year', 2023)).median();
+var ndviDiff = recent.select('NDVI').subtract(baseline.select('NDVI'))
+                     .rename('NDVI_CHANGE');
+
+print('✅ Baseline (2000-2002) and Recent (2023-2025) composites ready');
+
+// ════════════════════════════════════════════════════════════════════
+// 3. TREND ANALYSIS — MANN-KENDALL + SEN'S SLOPE
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Computing trends (Mann-Kendall + Sen slope)...');
+print('   Critical tau = 0.39 at p<0.05 for n=26 years');
+
+var trendNDVI  = computeTrend(waAnnual, 'NDVI');
+var trendEVI   = computeTrend(waAnnual, 'EVI');
+var trendBSI   = computeTrend(waAnnual, 'BSI');
+var trendNDWI  = computeTrend(waAnnual, 'NDWI');
+var trendNDBI  = computeTrend(waAnnual, 'NDBI');
+
+print('✅ Trends computed: NDVI · EVI · BSI · NDWI · NDBI');
+
+// ════════════════════════════════════════════════════════════════════
+// 4. MAP VISUALIZATION
+// ════════════════════════════════════════════════════════════════════
+Map.centerObject(AOI, 5);
+
+// ── NDVI recent ─────────────────────────────────────────────────────
+Map.addLayer(
+  recent.select('NDVI').clip(AOI), VIS.ndvi,
+  '🌿 NDVI 2023-2025', true
+);
+
+// ── NDVI baseline ───────────────────────────────────────────────────
+Map.addLayer(
+  baseline.select('NDVI').clip(AOI), VIS.ndvi,
+  '🌿 NDVI 2000-2002 (baseline)', false
+);
+
+// ── NDVI Change ─────────────────────────────────────────────────────
+Map.addLayer(
+  ndviDiff.clip(AOI),
+  {min:-0.3, max:0.3, palette:['#C0392B','#F39C12','#FDFEFE','#52BE80','#1A5C2A']},
+  '📈 NDVI Change 2000→2025 (red=loss, green=gain)', false
+);
+
+// ── NDVI Trend (Sen slope) ──────────────────────────────────────────
+Map.addLayer(
+  trendNDVI.slope.clip(AOI), VIS.trend,
+  '📊 NDVI Sen Slope (red=decline, green=increase)', false
+);
+
+// ── NDVI Significant trend only ─────────────────────────────────────
+Map.addLayer(
+  trendNDVI.slope.updateMask(trendNDVI.sig).clip(AOI), VIS.trend,
+  '✅ NDVI Significant Trend p<0.05', false
+);
+
+// ── EVI recent ──────────────────────────────────────────────────────
+Map.addLayer(
+  recent.select('EVI').clip(AOI), VIS.evi,
+  '🌿 EVI 2023-2025', false
+);
+
+// ── BSI recent (bare soil / degradation) ────────────────────────────
+Map.addLayer(
+  recent.select('BSI').clip(AOI), VIS.bsi,
+  '🏜️ BSI 2023-2025 (bare soil)', false
+);
+
+// ── BSI Significant Trend (desertification signal) ──────────────────
+Map.addLayer(
+  trendBSI.slope.updateMask(trendBSI.sig).clip(AOI),
+  {min:-0.005, max:0.005, palette:['#27AE60','#FDFEFE','#C0392B']},
+  '🏜️ BSI Trend p<0.05 (red=increasing degradation)', false
+);
+
+// ── NDWI recent ─────────────────────────────────────────────────────
+Map.addLayer(
+  recent.select('NDWI').clip(AOI), VIS.ndwi,
+  '💧 NDWI 2023-2025 (water stress)', false
+);
+
+// ── MNDWI recent ────────────────────────────────────────────────────
+Map.addLayer(
+  recent.select('MNDWI').clip(AOI), VIS.mndwi,
+  '💧 MNDWI 2023-2025 (open water)', false
+);
+
+// ── NDBI recent (urbanization) ──────────────────────────────────────
+Map.addLayer(
+  recent.select('NDBI').clip(AOI), VIS.ndbi,
+  '🏙️ NDBI 2023-2025 (built-up)', false
+);
+
+// ── NBR recent (burn scars) ─────────────────────────────────────────
+Map.addLayer(
+  recent.select('NBR').clip(AOI), VIS.nbr,
+  '🔥 NBR 2023-2025 (burn scars)', false
+);
+
+addLegend('NDVI', PAL.ndvi, -0.2, 0.9, '');
+
+// ════════════════════════════════════════════════════════════════════
+// 5. TIME SERIES CHARTS
+// ════════════════════════════════════════════════════════════════════
+
+// ── NDVI 2000-2025 ──────────────────────────────────────────────────
+var ndviChart = ui.Chart.image.series({
+  imageCollection: waAnnual.select('NDVI'),
+  region         : AOI,
+  reducer        : ee.Reducer.mean(),
+  scale          : 5000,
+  xProperty      : 'system:time_start'
+}).setChartType('LineChart')
+  .setOptions({
+    title      : '🌿 TERRASIGHT — Mean NDVI West Africa 2000-2025',
+    titleTextStyle: {bold:true, color:'#0D2B45', fontSize:14},
+    hAxis      : {title:'Year', textStyle:{color:'#555'}},
+    vAxis      : {title:'Mean NDVI', viewWindow:{min:0.1, max:0.5},
+                   textStyle:{color:'#555'}},
+    colors     : ['#27AE60'],
+    lineWidth  : 3,
+    pointSize  : 5,
+    legend     : {position:'none'},
+    backgroundColor: '#FAFAFA',
+    chartArea  : {width:'82%', height:'72%'}
+  });
+
+print('');
+print('📈 Chart 1 — NDVI Time Series 2000-2025:');
+print(ndviChart);
+
+// ── Multi-index comparison ───────────────────────────────────────────
+var multiChart = ui.Chart.image.series({
+  imageCollection: waAnnual.select(['NDVI','EVI','BSI']),
+  region         : AOI,
+  reducer        : ee.Reducer.mean(),
+  scale          : 5000,
+  xProperty      : 'system:time_start'
+}).setChartType('LineChart')
+  .setOptions({
+    title  : '📊 TERRASIGHT — NDVI / EVI / BSI West Africa 2000-2025',
+    titleTextStyle: {bold:true, color:'#0D2B45', fontSize:14},
+    hAxis  : {title:'Year'},
+    vAxis  : {title:'Index value', viewWindow:{min:-0.2, max:0.8}},
+    colors : ['#27AE60','#1ABC9C','#E67E22'],
+    lineWidth: 2.5,
+    pointSize: 4,
+    series : {
+      0: {labelInLegend:'NDVI'},
+      1: {labelInLegend:'EVI'},
+      2: {labelInLegend:'BSI (degradation)'}
+    }
+  });
+
+print('📊 Chart 2 — NDVI / EVI / BSI Comparison:');
+print(multiChart);
+
+// ── NDWI / MNDWI water stress ────────────────────────────────────────
+var waterChart = ui.Chart.image.series({
+  imageCollection: waAnnual.select(['NDWI','MNDWI']),
+  region         : AOI,
+  reducer        : ee.Reducer.mean(),
+  scale          : 5000,
+  xProperty      : 'system:time_start'
+}).setChartType('LineChart')
+  .setOptions({
+    title  : '💧 TERRASIGHT — Water Indices West Africa 2000-2025',
+    titleTextStyle: {bold:true, color:'#0D2B45', fontSize:14},
+    hAxis  : {title:'Year'},
+    vAxis  : {title:'Index value'},
+    colors : ['#2980B9','#1A5276'],
+    lineWidth: 2.5,
+    pointSize: 4
+  });
+
+print('💧 Chart 3 — Water Indices:');
+print(waterChart);
+
+// ════════════════════════════════════════════════════════════════════
+// 6. STATISTICS SUMMARY
+// ════════════════════════════════════════════════════════════════════
+print('');
+print('════════════════════════════════════════════════');
+print('   TERRASIGHT — Environmental Indices Summary   ');
+print('════════════════════════════════════════════════');
+
+var statsBands = ['NDVI','EVI','BSI','NDWI','MNDWI','NDBI','NBR'];
+statsBands.forEach(function(b) {
+  var s = recent.select(b).reduceRegion({
+    reducer   : ee.Reducer.mean()
+                  .combine(ee.Reducer.stdDev(), null, true)
+                  .combine(ee.Reducer.minMax(),  null, true),
+    geometry  : AOI,
+    scale     : 5000,
+    maxPixels : 1e10,
+    bestEffort: true
+  });
+  print('📌 ' + b + ' (2023-2025):', s);
+});
+
+// NDVI Sen slope summary
+print('');
+print('📈 NDVI Sen Slope — Regional Mean:');
+var slopeStats = trendNDVI.slope.reduceRegion({
+  reducer   : ee.Reducer.mean()
+                .combine(ee.Reducer.stdDev(), null, true),
+  geometry  : AOI,
+  scale     : 5000,
+  maxPixels : 1e10,
+  bestEffort: true
+});
+print(slopeStats);
+
+// ════════════════════════════════════════════════════════════════════
+// 7. EXPORTS — DRIVE + ASSETS
+// ════════════════════════════════════════════════════════════════════
+print('');
+print('⏳ Queuing exports...');
+
+// Drive exports
+exportToDrive(
+  recent.select(['NDVI','EVI','SAVI','NDWI','MNDWI','BSI','NBR','NDBI'])
+    .clip(AOI),
+  'WA_EnvIndices_Recent_2023_2025', AOI, 1000
+);
+exportToDrive(
+  baseline.select(['NDVI','EVI','BSI']).clip(AOI),
+  'WA_EnvIndices_Baseline_2000_2002', AOI, 1000
+);
+exportToDrive(
+  ndviDiff.clip(AOI),
+  'WA_NDVI_Change_2000_2025', AOI, 1000
+);
+exportToDrive(
+  trendNDVI.slope.clip(AOI),
+  'WA_NDVI_SenSlope_2000_2025', AOI, 1000
+);
+exportToDrive(
+  trendNDVI.sig.clip(AOI),
+  'WA_NDVI_SigTrend_p005', AOI, 1000
+);
+exportToDrive(
+  trendBSI.slope.updateMask(trendBSI.sig).clip(AOI),
+  'WA_BSI_SigTrend_Desertification', AOI, 1000
+);
+
+// Asset exports
+exportToAsset(
+  recent.select(['NDVI','EVI','BSI','NDWI','MNDWI','NDBI']).clip(AOI),
+  'WA_EnvIndices_Recent_2023_2025', AOI, 1000
+);
+exportToAsset(
+  trendNDVI.slope.clip(AOI),
+  'WA_NDVI_SenSlope_2000_2025', AOI, 1000
+);
+
+// Time series CSVs
+exportTimeSeries(waAnnual, ['NDVI','EVI','BSI','NDWI','MNDWI','NDBI','NBR'],
+                 AOI, 'WA_AllEnvIndices_Annual', 5000);
+
+print('✅ All exports queued — check Tasks panel (top right)');
+print('');
+print('╔══════════════════════════════════════════════╗');
+print('║   Script 01 — COMPLETE ✅                    ║');
+print('║   Layers : NDVI·EVI·BSI·NDWI·MNDWI·NDBI·NBR ║');
+print('║   Charts : 3 time series 2000-2025           ║');
+print('║   Exports: 8 files queued (Drive + Assets)   ║');
+print('║   Next   : Script02ClimIndices               ║');
+print('╚══════════════════════════════════════════════╝');
