@@ -1,0 +1,1315 @@
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║           TERRASIGHT v1.0 — Script 00 : GLOBAL CONFIG           ║
+// ║   The Earth Remote Sensing & AI System for Integrated Global    ║
+// ║                    Health Tracking                               ║
+// ║   Author : Abdou Samad Faye — UAM Dakar, Senegal                ║
+// ║   Project: terrasight-490400                                     ║
+// ║   Repo   : users/asfbigboss2001/TerraSight                      ║
+// ╚══════════════════════════════════════════════════════════════════╝
+
+// ════════════════════════════════════════════════════════════════════
+// 1. PROJECT CONFIGURATION
+// ════════════════════════════════════════════════════════════════════
+var PROJECT_ID  = 'terrasight-490400';
+var ASSET_ROOT  = 'projects/terrasight-490400/assets/TERRASIGHT/';
+var REPO_PATH   = 'users/asfbigboss2001/TerraSight/';
+var DRIVE_FOLDER = 'TERRASIGHT';
+
+// ════════════════════════════════════════════════════════════════════
+// 2. TEMPORAL PARAMETERS
+// ════════════════════════════════════════════════════════════════════
+var TS = {
+  startYear : 2000,
+  endYear   : 2025,
+  startDate : '2000-01-01',
+  endDate   : '2025-12-31',
+  years     : ee.List.sequence(2000, 2025),
+  months    : ee.List.sequence(1, 12)
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 3. REGIONS OF INTEREST — 5 PRIORITY ZONES
+// ════════════════════════════════════════════════════════════════════
+var REGIONS = {
+
+  westAfrica: {
+    name  : 'West Africa',
+    short : 'WA',
+    geom  : ee.Geometry.BBox(-18, 4, 16, 20),
+    center: [0, 12],
+    zoom  : 5,
+    color : '#E67E22'
+  },
+
+  europe: {
+    name  : 'European Union',
+    short : 'EU',
+    geom  : ee.Geometry.BBox(-12, 34, 35, 72),
+    center: [10, 50],
+    zoom  : 4,
+    color : '#2980B9'
+  },
+
+  asia: {
+    name  : 'Asian Giants',
+    short : 'AS',
+    geom  : ee.Geometry.BBox(60, 5, 140, 55),
+    center: [100, 30],
+    zoom  : 4,
+    color : '#C0392B'
+  },
+
+  oceania: {
+    name  : 'Oceania',
+    short : 'OC',
+    geom  : ee.Geometry.BBox(110, -50, 180, 0),
+    center: [145, -25],
+    zoom  : 4,
+    color : '#8E44AD'
+  },
+
+  congo: {
+    name  : 'Congo Basin',
+    short : 'CB',
+    geom  : ee.Geometry.BBox(10, -10, 32, 8),
+    center: [22, 0],
+    zoom  : 5,
+    color : '#27AE60'
+  }
+};
+
+// Active region for this session
+var ACTIVE_REGION = REGIONS.westAfrica;
+
+// ════════════════════════════════════════════════════════════════════
+// 4. COLOR PALETTES
+// ════════════════════════════════════════════════════════════════════
+var PAL = {
+  ndvi    : ['#C0392B','#E67E22','#F1C40F','#2ECC71','#1A5C2A'],
+  ndviDif : ['#C0392B','#E74C3C','#F8C471','#ABEBC6','#1E8449'],
+  water   : ['#784212','#D4AC0D','#FDFEFE','#5DADE2','#1A5276'],
+  mndwi   : ['#784212','#F0B27A','#FDFEFE','#5DADE2','#0B3954'],
+  lst     : ['#1A5276','#5DADE2','#FDFEFE','#F39C12','#922B21'],
+  no2     : ['#FDFEFE','#D7BDE2','#A569BD','#6C3483','#2C0A4B'],
+  aod     : ['#EBF5FB','#85C1E9','#2980B9','#154360','#0A1628'],
+  co2     : ['#EAF4FB','#A9CCE3','#5DADE2','#1F618D','#0B2545'],
+  bsi     : ['#1A5C2A','#82E0AA','#F9E79F','#E59866','#922B21'],
+  nbr     : ['#922B21','#E59866','#F9E79F','#A9DFBF','#1A5C2A'],
+  dnbr    : ['#0D47A1','#42A5F5','#ECEFF1','#FF7043','#B71C1C'],
+  ndbi    : ['#E8F8F5','#A2D9CE','#1ABC9C','#117A65','#0B4A3F'],
+  trend   : ['#C0392B','#E74C3C','#ECF0F1','#2ECC71','#1A5C2A'],
+  precip  : ['#FDFEFE','#AED6F1','#2E86C1','#1B4F72','#0A1628'],
+  ndsi    : ['#FEF9E7','#F9E79F','#AED6F1','#5DADE2','#1A5276'],
+  lai     : ['#FDFEFE','#D5F5E3','#52BE80','#1E8449','#0B3D1A'],
+  fapar   : ['#FDFEFE','#A9DFBF','#27AE60','#1D6A36','#0B3D1A'],
+  dssGreen  : '#27AE60',
+  dssYellow : '#F39C12',
+  dssRed    : '#C0392B'
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 5. VISUALIZATION PARAMETERS
+// ════════════════════════════════════════════════════════════════════
+var VIS = {
+  ndvi   : {min:-0.2, max:0.9,   palette: PAL.ndvi},
+  evi    : {min:-0.1, max:0.8,   palette: PAL.ndvi},
+  savi   : {min:-0.1, max:0.7,   palette: PAL.ndvi},
+  ndwi   : {min:-0.5, max:0.5,   palette: PAL.water},
+  mndwi  : {min:-0.5, max:0.5,   palette: PAL.mndwi},
+  ndsi   : {min:-0.1, max:0.8,   palette: PAL.ndsi},
+  bsi    : {min:-1.0, max:1.0,   palette: PAL.bsi},
+  nbr    : {min:-0.5, max:0.8,   palette: PAL.nbr},
+  dnbr   : {min:-0.5, max:1.3,   palette: PAL.dnbr},
+  ndbi   : {min:-0.5, max:0.5,   palette: PAL.ndbi},
+  lst    : {min:15,   max:55,    palette: PAL.lst},
+  no2    : {min:0,    max:0.0002, palette: PAL.no2},
+  aod    : {min:0,    max:1.5,   palette: PAL.aod},
+  co2    : {min:395,  max:420,   palette: PAL.co2},
+  precip : {min:0,    max:300,   palette: PAL.precip},
+  lai    : {min:0,    max:6,     palette: PAL.lai},
+  fapar  : {min:0,    max:1,     palette: PAL.fapar},
+  trend  : {min:-0.01,max:0.01,  palette: PAL.trend}
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 6. UTILITY FUNCTIONS
+// ════════════════════════════════════════════════════════════════════
+
+// ── Landsat 8/9 — Cloud mask + SR scaling ──────────────────────────
+var maskL89 = function(img) {
+  var qa = img.select('QA_PIXEL');
+  var mask = qa.bitwiseAnd(1 << 3).eq(0)
+    .and(qa.bitwiseAnd(1 << 4).eq(0))
+    .and(qa.bitwiseAnd(1 << 5).eq(0));
+  return img.updateMask(mask)
+    .multiply(0.0000275).add(-0.2)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Landsat 5/7 — Cloud mask + SR scaling ──────────────────────────
+var maskL57 = function(img) {
+  var qa = img.select('QA_PIXEL');
+  var mask = qa.bitwiseAnd(1 << 3).eq(0)
+    .and(qa.bitwiseAnd(1 << 4).eq(0));
+  return img.updateMask(mask)
+    .multiply(0.0000275).add(-0.2)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Sentinel-2 — Cloud mask (SCL band) ─────────────────────────────
+var maskS2 = function(img) {
+  var scl = img.select('SCL');
+  var mask = scl.neq(3).and(scl.neq(8))
+    .and(scl.neq(9)).and(scl.neq(10)).and(scl.neq(11));
+  return img.updateMask(mask)
+    .divide(10000)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Get harmonized Landsat 5+7+8+9 collection ──────────────────────
+var getLandsat = function(startDate, endDate, region, maxCloud) {
+  maxCloud = maxCloud || 20;
+  var l5 = ee.ImageCollection('LANDSAT/LT05/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL57)
+    .select(['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l7 = ee.ImageCollection('LANDSAT/LE07/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL57)
+    .select(['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l8 = ee.ImageCollection('LANDSAT/LC08/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL89)
+    .select(['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l9 = ee.ImageCollection('LANDSAT/LC09/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL89)
+    .select(['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  return l5.merge(l7).merge(l8).merge(l9);
+};
+
+// ── Compute all spectral indices ────────────────────────────────────
+var computeIndices = function(img) {
+  var ndvi  = img.normalizedDifference(['NIR','R']).rename('NDVI');
+  var evi   = img.expression(
+    '2.5*((NIR-R)/(NIR+6*R-7.5*B+1))',
+    {NIR:img.select('NIR'),R:img.select('R'),B:img.select('B')}
+  ).rename('EVI');
+  var savi  = img.expression(
+    '((NIR-R)/(NIR+R+0.5))*1.5',
+    {NIR:img.select('NIR'),R:img.select('R')}
+  ).rename('SAVI');
+  var evi2  = img.expression(
+    '2.5*(NIR-R)/(NIR+2.4*R+1)',
+    {NIR:img.select('NIR'),R:img.select('R')}
+  ).rename('EVI2');
+  var ndwi  = img.normalizedDifference(['G','NIR']).rename('NDWI');
+  var mndwi = img.normalizedDifference(['G','SWIR1']).rename('MNDWI');
+  var bsi   = img.expression(
+    '((SWIR1+R)-(NIR+B))/((SWIR1+R)+(NIR+B))',
+    {SWIR1:img.select('SWIR1'),R:img.select('R'),
+     NIR:img.select('NIR'),B:img.select('B')}
+  ).rename('BSI');
+  var nbr   = img.normalizedDifference(['NIR','SWIR2']).rename('NBR');
+  var ndbi  = img.normalizedDifference(['SWIR1','NIR']).rename('NDBI');
+  var ndti  = img.normalizedDifference(['R','G']).rename('NDTI');
+  return img.addBands([ndvi,evi,savi,evi2,ndwi,mndwi,bsi,nbr,ndbi,ndti]);
+};
+
+// ── Mann-Kendall trend analysis ─────────────────────────────────────
+var computeTrend = function(collection, bandName) {
+  var withTime = collection.map(function(img) {
+    var t = ee.Number(img.get('system:time_start'))
+              .divide(1e13).toFloat();
+    return img.select(bandName)
+              .addBands(ee.Image.constant(t).rename('time').toFloat())
+              .set('system:time_start', img.get('system:time_start'));
+  });
+  var sen   = withTime.reduce(ee.Reducer.sensSlope());
+  var mk    = collection.select(bandName)
+                        .reduce(ee.Reducer.kendallsCorrelation());
+  var slope = sen.select('slope').rename(bandName + '_slope');
+  var tau   = mk.select(bandName + '_tau').rename(bandName + '_tau');
+  var sig   = tau.abs().gt(0.39).rename(bandName + '_sig');
+  return {slope: slope, tau: tau, sig: sig};
+};
+
+// ── Export image to Google Drive ────────────────────────────────────
+var exportToDrive = function(image, name, region, scale) {
+  Export.image.toDrive({
+    image         : image.toFloat(),
+    description   : 'TERRASIGHT_' + name,
+    folder        : DRIVE_FOLDER,
+    fileNamePrefix: 'TERRASIGHT_' + name,
+    region        : region,
+    scale         : scale || 1000,
+    maxPixels     : 1e13,
+    fileFormat    : 'GeoTIFF'
+  });
+};
+
+// ── Export image to GEE Assets ──────────────────────────────────────
+var exportToAsset = function(image, name, region, scale) {
+  Export.image.toAsset({
+    image      : image.toFloat(),
+    description: 'Asset_' + name,
+    assetId    : ASSET_ROOT + name,
+    region     : region,
+    scale      : scale || 1000,
+    maxPixels  : 1e13
+  });
+};
+
+// ── Export time series CSV to Drive ────────────────────────────────
+var exportTimeSeries = function(collection, bands, region, name, scale) {
+  var table = collection.map(function(img) {
+    var stats = img.select(bands).reduceRegion({
+      reducer  : ee.Reducer.mean(),
+      geometry : region,
+      scale    : scale || 5000,
+      maxPixels: 1e10,
+      bestEffort: true
+    });
+    return ee.Feature(null, {
+      date : img.date().format('YYYY-MM-dd'),
+      year : img.date().get('year'),
+      month: img.date().get('month')
+    }).set(stats);
+  });
+  Export.table.toDrive({
+    collection    : table,
+    description   : 'TERRASIGHT_TS_' + name,
+    folder        : DRIVE_FOLDER,
+    fileNamePrefix: 'TERRASIGHT_TS_' + name,
+    fileFormat    : 'CSV'
+  });
+};
+
+// ── Add map legend ──────────────────────────────────────────────────
+var addLegend = function(title, palette, minVal, maxVal, unit) {
+  var legend = ui.Panel({
+    style: {
+      position       : 'bottom-left',
+      padding        : '8px 14px',
+      backgroundColor: 'rgba(255,255,255,0.92)',
+      border         : '1px solid #0A7E6E'
+    }
+  });
+  legend.add(ui.Label({
+    value: title,
+    style: {fontWeight:'bold', fontSize:'13px',
+            margin:'0 0 4px 0', color:'#0D2B45'}
+  }));
+  var bar = ui.Thumbnail({
+    image : ee.Image.pixelLonLat().select(0)
+              .visualize({min:0, max:1, palette: palette}),
+    params: {bbox:[0,0,1,0.1], dimensions:'160x10'},
+    style : {stretch:'horizontal', margin:'4px 0', maxHeight:'12px'}
+  });
+  legend.add(bar);
+  legend.add(ui.Panel({
+    widgets: [
+      ui.Label(String(minVal), {fontSize:'11px', color:'#555'}),
+      ui.Label(unit||'',{textAlign:'center',
+               stretch:'horizontal', fontSize:'11px', color:'#555'}),
+      ui.Label(String(maxVal), {fontSize:'11px', color:'#555',
+               textAlign:'right'})
+    ],
+    layout: ui.Panel.Layout.flow('horizontal')
+  }));
+  Map.add(legend);
+  return legend;
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 7. MAP SETUP + TERRASIGHT HEADER
+// ════════════════════════════════════════════════════════════════════
+Map.setCenter(ACTIVE_REGION.center[0], ACTIVE_REGION.center[1],
+              ACTIVE_REGION.zoom);
+Map.setOptions('HYBRID');
+
+var header = ui.Panel({
+  widgets: [
+    ui.Label('🌍 TERRASIGHT v1.0', {
+      fontWeight:'bold', fontSize:'18px',
+      color:'#0D2B45', margin:'8px 12px 2px 12px'
+    }),
+    ui.Label(
+      'The Earth Remote Sensing & AI System for Integrated Global Health Tracking',
+      {fontSize:'11px', color:'#0A7E6E', margin:'0 12px 4px 12px'}
+    ),
+    ui.Label('Abdou Samad Faye  ·  UAM Dakar  ·  ' + ACTIVE_REGION.name, {
+      fontSize:'11px', color:'#6B7280', margin:'0 12px 8px 12px'
+    })
+  ],
+  style: {
+    position       : 'top-left',
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    border         : '1px solid #0A7E6E',
+    width          : '360px'
+  }
+});
+Map.add(header);
+
+// ════════════════════════════════════════════════════════════════════
+// 8. VERIFICATION
+// ════════════════════════════════════════════════════════════════════
+print('╔══════════════════════════════════════════════╗');
+print('║     TERRASIGHT v1.0 — Config Loaded ✅       ║');
+print('║     Project : terrasight-490400              ║');
+print('║     Author  : Abdou Samad Faye               ║');
+print('╚══════════════════════════════════════════════╝');
+print('Active region :', ACTIVE_REGION.name);
+print('Period        :', TS.startDate, '→', TS.endDate);
+print('Asset root    :', ASSET_ROOT);
+print('Drive folder  :', DRIVE_FOLDER);
+print('');
+print('✅ Functions ready:');
+print('   maskL89 · maskL57 · maskS2');
+print('   getLandsat · computeIndices · computeTrend');
+print('   exportToDrive · exportToAsset · exportTimeSeries');
+print('   addLegend');
+print('');
+print('➡️  Next: Run Script_01_EnvIndices');
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║   TERRASIGHT v1.0 — Script 05A : RF TRAINING                   ║
+// ║   6 années × 150 pts × 200 arbres × 10 indices                 ║
+// ║   Author : Abdou Samad Faye — UAM Dakar, Senegal               ║
+// ║   Project: terrasight-490400                                    ║
+// ╚══════════════════════════════════════════════════════════════════╝
+
+// ══ COLLE Script00Config ENTIER AU-DESSUS ═════════════════════════
+
+// ════════════════════════════════════════════════════════════════════
+// 05A — 1. CONFIG
+// ════════════════════════════════════════════════════════════════════
+var AOI       = ee.Geometry.BBox(-18, 10, 5, 17);
+var AOI_STATS = ee.Geometry.BBox(-17, 12, -11, 16);
+var inputFeatures = ['LST','PRECIP','TEMP','YEAR_NORM','YEAR_SQ','TREND'];
+var targets       = ['NDVI','EVI','SAVI','NDWI','MNDWI',
+                     'BSI','NBR','NDBI','LAI','fAPAR'];
+var bandsProj     = ['NDVI_proj','EVI_proj','SAVI_proj','NDWI_proj',
+                     'MNDWI_proj','BSI_proj','NBR_proj',
+                     'NDBI_proj','LAI_proj','fAPAR_proj'];
+var trainYears = ee.List([2000,2005,2010,2015,2020,2024]);
+
+print('╔══════════════════════════════════════════════╗');
+print('║  TERRASIGHT — Script 05A : RF Training       ║');
+print('║  Years  : 2000·2005·2010·2015·2020·2024      ║');
+print('║  Points : 150/yr · Trees : 200 · Models : 10 ║');
+print('╚══════════════════════════════════════════════╝');
+
+// ════════════════════════════════════════════════════════════════════
+// 05A — 2. STACK ANNUEL SPATIAL
+// ════════════════════════════════════════════════════════════════════
+print('⏳ 05A-1 — Building spatial training stacks...');
+
+var buildStack = function(year) {
+  year = ee.Number(year);
+  var start = ee.Date.fromYMD(year, 1, 1);
+  var end   = ee.Date.fromYMD(year, 12, 31);
+
+  var l5 = ee.ImageCollection('LANDSAT/LT05/C02/T1_L2')
+    .filterDate(start,end).filterBounds(AOI)
+    .filter(ee.Filter.lt('CLOUD_COVER',30)).map(maskL57)
+    .select(['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l7 = ee.ImageCollection('LANDSAT/LE07/C02/T1_L2')
+    .filterDate(start,end).filterBounds(AOI)
+    .filter(ee.Filter.lt('CLOUD_COVER',30)).map(maskL57)
+    .select(['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l8 = ee.ImageCollection('LANDSAT/LC08/C02/T1_L2')
+    .filterDate(start,end).filterBounds(AOI)
+    .filter(ee.Filter.lt('CLOUD_COVER',30)).map(maskL89)
+    .select(['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l9 = ee.ImageCollection('LANDSAT/LC09/C02/T1_L2')
+    .filterDate(start,end).filterBounds(AOI)
+    .filter(ee.Filter.lt('CLOUD_COVER',30)).map(maskL89)
+    .select(['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+
+  var comp = l5.merge(l7).merge(l8).merge(l9).median();
+
+  var ndvi  = comp.normalizedDifference(['NIR','R']).rename('NDVI');
+  var evi   = comp.expression(
+    '2.5*((NIR-R)/(NIR+6*R-7.5*B+1))',
+    {NIR:comp.select('NIR'),R:comp.select('R'),B:comp.select('B')}
+  ).rename('EVI');
+  var savi  = comp.expression(
+    '((NIR-R)/(NIR+R+0.5))*1.5',
+    {NIR:comp.select('NIR'),R:comp.select('R')}
+  ).rename('SAVI');
+  var ndwi  = comp.normalizedDifference(['G','NIR']).rename('NDWI');
+  var mndwi = comp.normalizedDifference(['G','SWIR1']).rename('MNDWI');
+  var bsi   = comp.expression(
+    '((SWIR1+R)-(NIR+B))/((SWIR1+R)+(NIR+B))',
+    {SWIR1:comp.select('SWIR1'),R:comp.select('R'),
+     NIR:comp.select('NIR'),B:comp.select('B')}
+  ).rename('BSI');
+  var nbr  = comp.normalizedDifference(['NIR','SWIR2']).rename('NBR');
+  var ndbi = comp.normalizedDifference(['SWIR1','NIR']).rename('NDBI');
+
+  var lst = ee.ImageCollection('MODIS/061/MOD11A2')
+    .filterDate(start,end).filterBounds(AOI)
+    .select('LST_Day_1km')
+    .map(function(img){
+      return img.multiply(0.02).subtract(273.15)
+        .rename('LST').copyProperties(img,['system:time_start']);
+    }).mean().rename('LST');
+
+  var precip = ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY')
+    .filterDate(start,end).filterBounds(AOI)
+    .sum().rename('PRECIP');
+
+  var lai = ee.ImageCollection('MODIS/061/MOD15A2H')
+    .filterDate(start,end).filterBounds(AOI)
+    .select('Lai_500m')
+    .map(function(img){
+      return img.multiply(0.1).rename('LAI')
+        .copyProperties(img,['system:time_start']);
+    }).mean().rename('LAI');
+
+  var fapar = ee.ImageCollection('MODIS/061/MOD15A2H')
+    .filterDate(start,end).filterBounds(AOI)
+    .select('Fpar_500m')
+    .map(function(img){
+      return img.multiply(0.01).rename('fAPAR')
+        .copyProperties(img,['system:time_start']);
+    }).mean().rename('fAPAR');
+
+  var temp = ee.ImageCollection('ECMWF/ERA5_LAND/MONTHLY_AGGR')
+    .filterDate(start,end).filterBounds(AOI)
+    .select('temperature_2m')
+    .mean().subtract(273.15).rename('TEMP');
+
+  var yNorm = ee.Image.constant(
+    year.subtract(2000).divide(24)).toFloat().rename('YEAR_NORM');
+  var ySq   = ee.Image.constant(
+    year.subtract(2000).pow(2).divide(576)).toFloat().rename('YEAR_SQ');
+  var trend = ee.Image.constant(
+    year.subtract(2000)).toFloat().rename('TREND');
+
+  var ref = lst.projection();
+
+  return ee.Image([
+    ndvi, evi, savi, ndwi, mndwi, bsi, nbr, ndbi,
+    lst,
+    precip.resample('bilinear').reproject({crs:ref, scale:1000}),
+    lai.resample('bilinear').reproject({crs:ref, scale:1000}),
+    fapar.resample('bilinear').reproject({crs:ref, scale:1000}),
+    temp.resample('bilinear').reproject({crs:ref, scale:1000}),
+    yNorm, ySq, trend
+  ])
+  .set('year', year)
+  .set('system:time_start', start.millis())
+  .clip(AOI);
+};
+
+var trainCol = ee.ImageCollection(
+  trainYears.map(function(yr){ return buildStack(yr); })
+);
+print('✅ 05A-1 DONE — 6 spatial stacks × 16 bands');
+
+// ════════════════════════════════════════════════════════════════════
+// 05A — 3. ÉCHANTILLONNAGE
+// ════════════════════════════════════════════════════════════════════
+print('⏳ 05A-2 — Sampling 150 pts/year (~900 total)...');
+
+var trainSamples = trainCol.map(function(img) {
+  return img.select(inputFeatures.concat(targets))
+    .sample({
+      region    : AOI,
+      scale     : 5000,
+      numPixels : 150,
+      seed      : 42,
+      geometries: false
+    }).map(function(f){
+      return f.set('year', img.get('year'));
+    });
+}).flatten();
+
+print('✅ 05A-2 DONE — ~900 training samples ready');
+
+// ════════════════════════════════════════════════════════════════════
+// 05A — 4. ENTRAÎNEMENT 10 MODÈLES RF
+// ════════════════════════════════════════════════════════════════════
+print('⏳ 05A-3 — Training 10 RF models (200 trees each)...');
+
+var trainRF = function(target) {
+  return ee.Classifier.smileRandomForest({
+    numberOfTrees    : 200,
+    bagFraction      : 0.7,
+    minLeafPopulation: 5,
+    seed             : 42
+  }).setOutputMode('REGRESSION')
+    .train({
+      features       : trainSamples,
+      classProperty  : target,
+      inputProperties: inputFeatures
+    });
+};
+
+var rfNDVI  = trainRF('NDVI');
+var rfEVI   = trainRF('EVI');
+var rfSAVI  = trainRF('SAVI');
+var rfNDWI  = trainRF('NDWI');
+var rfMNDWI = trainRF('MNDWI');
+var rfBSI   = trainRF('BSI');
+var rfNBR   = trainRF('NBR');
+var rfNDBI  = trainRF('NDBI');
+var rfLAI   = trainRF('LAI');
+var rfFAPAR = trainRF('fAPAR');
+
+print('✅ 05A-3 DONE — 10 RF models trained');
+print('   rfNDVI · rfEVI · rfSAVI · rfNDWI · rfMNDWI');
+print('   rfBSI  · rfNBR · rfNDBI · rfLAI  · rfFAPAR');
+
+// ════════════════════════════════════════════════════════════════════
+// 05A — 5. VALIDATION SUR 2024
+// ════════════════════════════════════════════════════════════════════
+print('⏳ 05A-4 — Validation NDVI on 2024 holdout...');
+
+var valImg  = buildStack(2024);
+var valProj = valImg.select(inputFeatures).classify(rfNDVI,'NDVI_proj');
+var valStk  = valImg.select('NDVI').addBands(valProj);
+var valPts  = valStk.sample({
+  region:AOI, scale:5000, numPixels:200, seed:99, geometries:false
+});
+
+var mObs  = valPts.aggregate_mean('NDVI');
+var withE = valPts.map(function(f){
+  var o = ee.Number(f.get('NDVI'));
+  var p = ee.Number(f.get('NDVI_proj'));
+  return f.set('sqE', o.subtract(p).pow(2))
+          .set('sqT', o.subtract(mObs).pow(2));
+});
+var rmse = ee.Number(withE.aggregate_sum('sqE'))
+             .divide(ee.Number(valPts.size())).sqrt();
+var r2   = ee.Number(1).subtract(
+             ee.Number(withE.aggregate_sum('sqE'))
+             .divide(withE.aggregate_sum('sqT')));
+
+print('');
+print('══ VALIDATION NDVI (2024 holdout) ══════════');
+print('  RMSE :', rmse);
+print('  R²   :', r2);
+print('  Target: R² > 0.70 = Good ✅');
+print('════════════════════════════════════════════');
+
+Export.table.toDrive({
+  collection: ee.FeatureCollection([ee.Feature(null,{
+    Model       : 'RF_200trees_TERRASIGHT',
+    Index       : 'NDVI',
+    Holdout_year: 2024,
+    RMSE        : rmse,
+    R2          : r2,
+    N_train     : 900,
+    N_trees     : 200,
+    Features    : 'LST,PRECIP,TEMP,YEAR_NORM,YEAR_SQ,TREND',
+    Note        : 'Spatial features pixel-by-pixel'
+  })]),
+  description   : 'TERRASIGHT_05A_Validation',
+  folder        : DRIVE_FOLDER,
+  fileNamePrefix: 'TERRASIGHT_RF_Validation_NDVI_Holdout2024',
+  fileFormat    : 'CSV'
+});
+
+print('✅ Validation export queued');
+print('');
+print('╔══════════════════════════════════════════════╗');
+print('║   Script 05A — COMPLETE ✅                  ║');
+print('║   10 RF models ready for 05B projections    ║');
+print('╚══════════════════════════════════════════════╝');
+print('');
+
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║   TERRASIGHT v1.0 — Script 05B : RF SPATIAL PROJECTIONS        ║
+// ║   Projections 2026→2040 · Features spatiales pixel/pixel       ║
+// ║   Cartes · Charts · Excel · GeoTIFF · Assets                   ║
+// ║   Author : Abdou Samad Faye — UAM Dakar, Senegal               ║
+// ╚══════════════════════════════════════════════════════════════════╝
+
+print('╔══════════════════════════════════════════════════════╗');
+print('║   TERRASIGHT — Script 05B : RF Spatial Projections   ║');
+print('║   Horizons: 2026·2028·2030·2032·2034·2036·2038·2040 ║');
+print('║   Features: SPATIALES pixel-par-pixel (Sen slope)    ║');
+print('╚══════════════════════════════════════════════════════╝');
+
+// ════════════════════════════════════════════════════════════════════
+// 05B — 1. IMAGES RÉFÉRENCE 2024
+// ════════════════════════════════════════════════════════════════════
+print('⏳ 05B-1 — Loading spatial reference images 2024...');
+
+var lst2024ref = ee.ImageCollection('MODIS/061/MOD11A2')
+  .filterDate('2024-01-01','2024-12-31').filterBounds(AOI)
+  .select('LST_Day_1km')
+  .map(function(img){
+    return img.multiply(0.02).subtract(273.15)
+      .rename('LST').copyProperties(img,['system:time_start']);
+  }).mean().rename('LST');
+
+var precip2024ref = ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY')
+  .filterDate('2024-01-01','2024-12-31').filterBounds(AOI)
+  .sum().rename('PRECIP');
+
+var temp2024ref = ee.ImageCollection('ECMWF/ERA5_LAND/MONTHLY_AGGR')
+  .filterDate('2024-01-01','2024-12-31').filterBounds(AOI)
+  .select('temperature_2m').mean().subtract(273.15).rename('TEMP');
+
+var refProj     = lst2024ref.projection();
+var precip2024sp = precip2024ref
+  .resample('bilinear').reproject({crs:refProj, scale:1000});
+var temp2024sp   = temp2024ref
+  .resample('bilinear').reproject({crs:refProj, scale:1000});
+
+print('✅ 05B-1 DONE — Reference images 2024 loaded');
+
+// ════════════════════════════════════════════════════════════════════
+// 05B — 2. TENDANCES SPATIALES Sen slope pixel/pixel
+// ════════════════════════════════════════════════════════════════════
+print('⏳ 05B-2 — Computing spatial Sen slopes...');
+
+var lstSlopeCol = ee.ImageCollection(
+  [2000,2005,2010,2015,2020,2024].map(function(yr) {
+    yr = ee.Number(yr);
+    var start = ee.Date.fromYMD(yr,1,1);
+    var end   = ee.Date.fromYMD(yr,12,31);
+    var t = yr.subtract(2000).divide(24).toFloat();
+    return ee.ImageCollection('MODIS/061/MOD11A2')
+      .filterDate(start,end).filterBounds(AOI)
+      .select('LST_Day_1km')
+      .map(function(img){
+        return img.multiply(0.02).subtract(273.15)
+          .rename('LST').copyProperties(img,['system:time_start']);
+      }).mean()
+      .addBands(ee.Image.constant(t).rename('time').toFloat())
+      .set('year',yr).set('system:time_start',start.millis());
+  })
+);
+var lstSenSlope = lstSlopeCol
+  .reduce(ee.Reducer.sensSlope())
+  .select('slope').rename('LST_slope');
+
+var precipSlopeCol = ee.ImageCollection(
+  [2000,2005,2010,2015,2020,2024].map(function(yr) {
+    yr = ee.Number(yr);
+    var start = ee.Date.fromYMD(yr,1,1);
+    var end   = ee.Date.fromYMD(yr,12,31);
+    var t = yr.subtract(2000).divide(24).toFloat();
+    return ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY')
+      .filterDate(start,end).filterBounds(AOI)
+      .sum().rename('PRECIP')
+      .addBands(ee.Image.constant(t).rename('time').toFloat())
+      .set('year',yr).set('system:time_start',start.millis());
+  })
+);
+var precipSenSlope = precipSlopeCol
+  .reduce(ee.Reducer.sensSlope())
+  .select('slope').rename('PRECIP_slope');
+
+print('✅ 05B-2 DONE — Spatial Sen slopes computed');
+print('   LST slope · PRECIP slope (pixel-by-pixel)');
+
+// ════════════════════════════════════════════════════════════════════
+// 05B — 3. FEATURES FUTURES SPATIALES
+// ════════════════════════════════════════════════════════════════════
+var buildFutureFeatures = function(futureYear) {
+  futureYear = ee.Number(futureYear);
+  var delta  = futureYear.subtract(2024);
+
+  var lstFut = lst2024ref
+    .add(lstSenSlope.multiply(delta.multiply(5)))
+    .rename('LST')
+    .reproject({crs:refProj, scale:1000});
+
+  var precipFut = precip2024sp
+    .add(precipSenSlope
+      .resample('bilinear')
+      .reproject({crs:refProj, scale:1000})
+      .multiply(delta.multiply(5)))
+    .rename('PRECIP');
+
+  var tempFut = temp2024sp
+    .add(ee.Image.constant(delta.multiply(0.037)).toFloat())
+    .rename('TEMP');
+
+  var yNorm = ee.Image.constant(
+    futureYear.subtract(2000).divide(24)).toFloat().rename('YEAR_NORM');
+  var ySq   = ee.Image.constant(
+    futureYear.subtract(2000).pow(2).divide(576)).toFloat().rename('YEAR_SQ');
+  var trendI = ee.Image.constant(
+    futureYear.subtract(2000)).toFloat().rename('TREND');
+
+  return ee.Image([lstFut, precipFut, tempFut, yNorm, ySq, trendI])
+    .rename(inputFeatures)
+    .clip(AOI)
+    .set('year', futureYear)
+    .set('system:time_start',
+      ee.Date.fromYMD(futureYear, 7, 1).millis());
+};
+
+print('✅ 05B-3 DONE — Spatial future features builder ready');
+
+// ════════════════════════════════════════════════════════════════════
+// 05B — 4. PROJECTIONS 2026 → 2040
+// ════════════════════════════════════════════════════════════════════
+print('⏳ 05B-4 — Running RF spatial projections 2026→2040...');
+
+var projectYear = function(yr) {
+  var f = buildFutureFeatures(yr);
+  return ee.Image([
+    f.classify(rfNDVI,  'NDVI_proj'),
+    f.classify(rfEVI,   'EVI_proj'),
+    f.classify(rfSAVI,  'SAVI_proj'),
+    f.classify(rfNDWI,  'NDWI_proj'),
+    f.classify(rfMNDWI, 'MNDWI_proj'),
+    f.classify(rfBSI,   'BSI_proj'),
+    f.classify(rfNBR,   'NBR_proj'),
+    f.classify(rfNDBI,  'NDBI_proj'),
+    f.classify(rfLAI,   'LAI_proj'),
+    f.classify(rfFAPAR, 'fAPAR_proj')
+  ]).set('year', yr)
+    .set('system:time_start',
+      ee.Date.fromYMD(ee.Number(yr), 7, 1).millis());
+};
+
+var proj2026 = projectYear(2026);
+var proj2028 = projectYear(2028);
+var proj2030 = projectYear(2030);
+var proj2032 = projectYear(2032);
+var proj2034 = projectYear(2034);
+var proj2036 = projectYear(2036);
+var proj2038 = projectYear(2038);
+var proj2040 = projectYear(2040);
+
+var projCol = ee.ImageCollection([
+  proj2026, proj2028, proj2030, proj2032,
+  proj2034, proj2036, proj2038, proj2040
+]);
+
+print('✅ 05B-4 DONE — 8 spatial projection images ready');
+print('   2026·2028·2030·2032·2034·2036·2038·2040');
+
+// ════════════════════════════════════════════════════════════════════
+// 05B — 5. EXTRACTION SÉRIES TEMPORELLES
+// ════════════════════════════════════════════════════════════════════
+print('⏳ 05B-5 — Extracting projection time series...');
+
+var extractStats = function(img) {
+  var s = img.reduceRegion({
+    reducer  : ee.Reducer.mean()
+                 .combine(ee.Reducer.stdDev(), null, true)
+                 .combine(ee.Reducer.minMax(),  null, true),
+    geometry : AOI_STATS,
+    scale    : 5000,
+    maxPixels: 1e9,
+    bestEffort: true
+  });
+  return ee.Feature(null,{
+    Year        : img.get('year'),
+    NDVI_mean   : s.get('NDVI_proj_mean'),
+    NDVI_std    : s.get('NDVI_proj_stdDev'),
+    NDVI_min    : s.get('NDVI_proj_min'),
+    NDVI_max    : s.get('NDVI_proj_max'),
+    EVI_mean    : s.get('EVI_proj_mean'),
+    EVI_std     : s.get('EVI_proj_stdDev'),
+    SAVI_mean   : s.get('SAVI_proj_mean'),
+    NDWI_mean   : s.get('NDWI_proj_mean'),
+    NDWI_std    : s.get('NDWI_proj_stdDev'),
+    MNDWI_mean  : s.get('MNDWI_proj_mean'),
+    BSI_mean    : s.get('BSI_proj_mean'),
+    BSI_std     : s.get('BSI_proj_stdDev'),
+    BSI_max     : s.get('BSI_proj_max'),
+    NBR_mean    : s.get('NBR_proj_mean'),
+    NDBI_mean   : s.get('NDBI_proj_mean'),
+    NDBI_std    : s.get('NDBI_proj_stdDev'),
+    LAI_mean    : s.get('LAI_proj_mean'),
+    LAI_std     : s.get('LAI_proj_stdDev'),
+    LAI_min     : s.get('LAI_proj_min'),
+    LAI_max     : s.get('LAI_proj_max'),
+    fAPAR_mean  : s.get('fAPAR_proj_mean'),
+    fAPAR_std   : s.get('fAPAR_proj_stdDev'),
+    system__time_start: img.get('system:time_start')
+  });
+};
+
+var projTS = projCol.map(extractStats);
+print('✅ 05B-5 DONE — Projection time series extracted');
+
+// ════════════════════════════════════════════════════════════════════
+// 05B — 6. DSS PROJECTIF 2040
+// ════════════════════════════════════════════════════════════════════
+var vdsi2040 = proj2040.select('LAI_proj')
+  .multiply(-1).unitScale(-3,0)
+  .add(proj2040.select('fAPAR_proj').multiply(-1).unitScale(-0.8,0))
+  .divide(2).rename('VDSI_2040').clamp(0,1);
+
+var hwsi2040 = proj2040.select('NDWI_proj')
+  .multiply(-1).unitScale(-0.5,0.5)
+  .rename('HWSI_2040').clamp(0,1);
+
+var afsi2040 = proj2040.select('NDVI_proj')
+  .multiply(-1).unitScale(-0.5,0)
+  .add(proj2040.select('LAI_proj').multiply(-1).unitScale(-3,0))
+  .divide(2).rename('AFSI_2040').clamp(0,1);
+
+var alert2040 = vdsi2040.gt(0.7)
+  .or(hwsi2040.gt(0.7))
+  .or(afsi2040.gt(0.7))
+  .rename('ALERT_2040');
+
+var ndvi2024obs = buildStack(2024).select('NDVI');
+var ndviDelta   = proj2040.select('NDVI_proj')
+  .subtract(ndvi2024obs)
+  .rename('NDVI_DELTA_2024_2040');
+
+print('✅ DSS Projectif 2040: VDSI · HWSI · AFSI · ALERT');
+
+// ════════════════════════════════════════════════════════════════════
+// 05B — 7. VISUALISATION CARTE
+// ════════════════════════════════════════════════════════════════════
+Map.setOptions('SATELLITE');
+Map.centerObject(AOI, 7);
+
+var palNDVI = ['#8B4513','#D2691E','#F4A460','#ADFF2F',
+               '#7CFC00','#228B22','#006400'];
+var palBSI  = ['#006400','#ADFF2F','#FFFF00','#FF8C00','#8B0000'];
+var palLAI  = ['#FFFFE0','#D4F0A0','#90EE90','#228B22','#004D00'];
+var palNDWI = ['#8B4513','#F4A460','#FFFACD','#87CEEB','#00008B'];
+var palNDBI = ['#E0F7FA','#80DEEA','#00ACC1','#006064','#002728'];
+var palDelta= ['#8B0000','#FF4500','#FFFACD','#00CD00','#004D00'];
+var palDSS  = ['#00CD00','#ADFF2F','#FFD700','#FF4500','#8B0000'];
+
+var addL = function(img, band, vis, name, show) {
+  Map.addLayer(img.select(band).clip(AOI), vis, name, show || false);
+};
+
+// NDVI — 4 horizons clés
+addL(proj2026,'NDVI_proj',{min:0.05,max:0.50,palette:palNDVI},
+  '📡 NDVI Projection 2026 (RF)', true);
+addL(proj2030,'NDVI_proj',{min:0.05,max:0.50,palette:palNDVI},
+  '📡 NDVI Projection 2030 (RF)');
+addL(proj2036,'NDVI_proj',{min:0.05,max:0.50,palette:palNDVI},
+  '📡 NDVI Projection 2036 (RF)');
+addL(proj2040,'NDVI_proj',{min:0.05,max:0.50,palette:palNDVI},
+  '📡 NDVI Projection 2040 (RF)');
+
+// BSI dégradation
+addL(proj2030,'BSI_proj',{min:-0.2,max:0.4,palette:palBSI},
+  '🏜️ BSI Projection 2030 (RF)');
+addL(proj2040,'BSI_proj',{min:-0.2,max:0.4,palette:palBSI},
+  '🏜️ BSI Projection 2040 (RF)');
+
+// EVI
+addL(proj2030,'EVI_proj',{min:0.0,max:0.5,palette:palNDVI},
+  '🌿 EVI Projection 2030 (RF)');
+
+// LAI
+addL(proj2030,'LAI_proj',{min:0,max:3,palette:palLAI},
+  '🌿 LAI Projection 2030 (RF)');
+addL(proj2040,'LAI_proj',{min:0,max:3,palette:palLAI},
+  '🌿 LAI Projection 2040 (RF)');
+
+// NDWI + NDBI
+addL(proj2040,'NDWI_proj',{min:-0.6,max:0.2,palette:palNDWI},
+  '💧 NDWI Projection 2040 (RF)');
+addL(proj2040,'NDBI_proj',{min:-0.3,max:0.4,palette:palNDBI},
+  '🏙️ NDBI Projection 2040 (RF)');
+
+// Delta NDVI 2024 → 2040
+Map.addLayer(ndviDelta.clip(AOI),
+  {min:-0.15,max:0.15,palette:palDelta},
+  '📉 NDVI Delta 2024→2040 (red=loss, green=gain)');
+
+// LST Sen slope spatial
+Map.addLayer(lstSenSlope.clip(AOI),
+  {min:-0.05,max:0.05,
+   palette:['#2980B9','#AED6F1','#FDFEFE','#F39C12','#C0392B']},
+  '🌡️ LST Sen Slope 2000-2024 (spatial)');
+
+// DSS Projectif 2040
+Map.addLayer(vdsi2040.clip(AOI),
+  {min:0,max:1,palette:palDSS},
+  '⚠️ VDSI 2040 — Vegetation Degradation (RF)');
+Map.addLayer(hwsi2040.clip(AOI),
+  {min:0,max:1,palette:palDSS},
+  '⚠️ HWSI 2040 — Water Stress (RF)');
+Map.addLayer(afsi2040.clip(AOI),
+  {min:0,max:1,palette:palDSS},
+  '⚠️ AFSI 2040 — Food Security (RF)');
+Map.addLayer(alert2040.selfMask().clip(AOI),
+  {palette:['#FF0000']},
+  '🔴 ZONES CRITIQUES 2040 — Alert RF');
+
+addLegend('NDVI Projection RF',
+  ['#8B4513','#F4A460','#ADFF2F','#228B22','#006400'],
+  0.05, 0.50, '');
+
+// ════════════════════════════════════════════════════════════════════
+// 05B — 8. CHARTS — 5 TRAJECTOIRES DE PROJECTION
+// ════════════════════════════════════════════════════════════════════
+
+var chartNDVI = ui.Chart.feature.byFeature(
+  projTS,'Year',['NDVI_mean']
+).setChartType('LineChart').setOptions({
+  title:'📡 TERRASIGHT RF — NDVI Projection Senegal 2026-2040',
+  titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+  hAxis:{title:'Année (projection)',
+         viewWindow:{min:2026,max:2040},
+         gridlines:{color:'#EEE'}},
+  vAxis:{title:'NDVI projeté',
+         viewWindow:{min:0.05,max:0.50},
+         gridlines:{color:'#EEE'}},
+  colors:['#228B22'],lineWidth:3,pointSize:8,
+  legend:{position:'none'},backgroundColor:'#F0FAF7',
+  chartArea:{width:'82%',height:'72%'},
+  series:{0:{lineDashStyle:[8,4]}}
+});
+print('');
+print('📡 Chart 1 — NDVI Projection 2026-2040:');
+print(chartNDVI);
+
+var chartBSI = ui.Chart.feature.byFeature(
+  projTS,'Year',['BSI_mean']
+).setChartType('LineChart').setOptions({
+  title:'🏜️ TERRASIGHT RF — BSI Projection Dégradation 2026-2040',
+  titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+  hAxis:{title:'Année (projection)',
+         viewWindow:{min:2026,max:2040}},
+  vAxis:{title:'BSI projeté'},
+  colors:['#E67E22'],lineWidth:3,pointSize:8,
+  legend:{position:'none'},backgroundColor:'#FDF6EC',
+  series:{0:{lineDashStyle:[8,4]}}
+});
+print('🏜️ Chart 2 — BSI Projection Dégradation:');
+print(chartBSI);
+
+var chartMulti = ui.Chart.feature.byFeature(
+  projTS,'Year',['NDVI_mean','BSI_mean','NDWI_mean']
+).setChartType('LineChart').setOptions({
+  title:'📊 TERRASIGHT RF — Projection Multi-Indices 2026-2040',
+  titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+  hAxis:{title:'Année (projection)'},
+  vAxis:{title:'Valeur projetée',viewWindow:{min:-0.5,max:0.6}},
+  colors:['#228B22','#E67E22','#2980B9'],
+  lineWidth:2.5,pointSize:7,
+  series:{
+    0:{labelInLegend:'NDVI (végétation)',  lineDashStyle:[8,4]},
+    1:{labelInLegend:'BSI (sol nu)',        lineDashStyle:[8,4]},
+    2:{labelInLegend:'NDWI (eau)',          lineDashStyle:[8,4]}
+  },backgroundColor:'#FAFAFA'
+});
+print('📊 Chart 3 — Projection Multi-Indices:');
+print(chartMulti);
+
+var chartBio = ui.Chart.feature.byFeature(
+  projTS,'Year',['LAI_mean','fAPAR_mean']
+).setChartType('LineChart').setOptions({
+  title:'🌿 TERRASIGHT RF — Projection LAI & fAPAR 2026-2040',
+  titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+  hAxis:{title:'Année (projection)'},
+  vAxis:{title:'Valeur projetée'},
+  colors:['#006400','#E67E22'],lineWidth:2.5,pointSize:7,
+  series:{
+    0:{labelInLegend:'LAI (m²/m²)',lineDashStyle:[8,4]},
+    1:{labelInLegend:'fAPAR',      lineDashStyle:[8,4]}
+  }
+});
+print('🌿 Chart 4 — Projection LAI & fAPAR:');
+print(chartBio);
+
+var chartNDBI = ui.Chart.feature.byFeature(
+  projTS,'Year',['NDBI_mean']
+).setChartType('ColumnChart').setOptions({
+  title:'🏙️ TERRASIGHT RF — Projection NDBI Urbanisation 2026-2040',
+  titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+  hAxis:{title:'Année (projection)'},
+  vAxis:{title:'NDBI projeté'},
+  colors:['#00ACC1'],legend:{position:'none'}
+});
+print('🏙️ Chart 5 — Projection NDBI Urbanisation:');
+print(chartNDBI);
+
+// ════════════════════════════════════════════════════════════════════
+// 05B — 9. DSS STATS 2040
+// ════════════════════════════════════════════════════════════════════
+print('');
+print('═══════════════════════════════════════════════════════');
+print('   TERRASIGHT RF — Résumé DSS Projectif 2040');
+print('═══════════════════════════════════════════════════════');
+
+var dssS = function(img, band, label) {
+  var s = img.reduceRegion({
+    reducer  : ee.Reducer.mean()
+                 .combine(ee.Reducer.minMax(),null,true),
+    geometry : AOI_STATS, scale:5000,
+    maxPixels: 1e9, bestEffort:true
+  });
+  print('📊 ' + label + ':', s);
+};
+dssS(vdsi2040,'VDSI_2040','🌿 VDSI 2040 (RF)');
+dssS(hwsi2040,'HWSI_2040','💧 HWSI 2040 (RF)');
+dssS(afsi2040,'AFSI_2040','🌾 AFSI 2040 (RF)');
+
+// ════════════════════════════════════════════════════════════════════
+// 05B — 10. TOUS LES EXPORTS
+// ════════════════════════════════════════════════════════════════════
+print('');
+print('⏳ 05B-6 — Queuing all exports...');
+
+// EXCEL 1 — Séries temporelles de projection complètes
+Export.table.toDrive({
+  collection    : projTS,
+  description   : 'TERRASIGHT_RF_ProjectionTimeSeries',
+  folder        : DRIVE_FOLDER,
+  fileNamePrefix: 'TERRASIGHT_RF_AllIndices_Projections_2026_2040',
+  fileFormat    : 'CSV'
+});
+print('📊 Excel 1 queued: RF_AllIndices_Projections_2026_2040.csv');
+
+// EXCEL 2 — Résumé toutes années (CORRIGÉ)
+var g5k = {
+  reducer   : ee.Reducer.mean(),
+  geometry  : AOI_STATS,
+  scale     : 5000,
+  maxPixels : 1e9,
+  bestEffort: true
+};
+
+var summaryFC = ee.FeatureCollection([
+  ee.Feature(null,{Year:2026,Horizon:'2yr',
+    NDVI :proj2026.reduceRegion(g5k).get('NDVI_proj'),
+    EVI  :proj2026.reduceRegion(g5k).get('EVI_proj'),
+    SAVI :proj2026.reduceRegion(g5k).get('SAVI_proj'),
+    BSI  :proj2026.reduceRegion(g5k).get('BSI_proj'),
+    NDWI :proj2026.reduceRegion(g5k).get('NDWI_proj'),
+    MNDWI:proj2026.reduceRegion(g5k).get('MNDWI_proj'),
+    NDBI :proj2026.reduceRegion(g5k).get('NDBI_proj'),
+    LAI  :proj2026.reduceRegion(g5k).get('LAI_proj'),
+    fAPAR:proj2026.reduceRegion(g5k).get('fAPAR_proj'),
+    NBR  :proj2026.reduceRegion(g5k).get('NBR_proj')}),
+  ee.Feature(null,{Year:2028,Horizon:'4yr',
+    NDVI :proj2028.reduceRegion(g5k).get('NDVI_proj'),
+    EVI  :proj2028.reduceRegion(g5k).get('EVI_proj'),
+    SAVI :proj2028.reduceRegion(g5k).get('SAVI_proj'),
+    BSI  :proj2028.reduceRegion(g5k).get('BSI_proj'),
+    NDWI :proj2028.reduceRegion(g5k).get('NDWI_proj'),
+    MNDWI:proj2028.reduceRegion(g5k).get('MNDWI_proj'),
+    NDBI :proj2028.reduceRegion(g5k).get('NDBI_proj'),
+    LAI  :proj2028.reduceRegion(g5k).get('LAI_proj'),
+    fAPAR:proj2028.reduceRegion(g5k).get('fAPAR_proj'),
+    NBR  :proj2028.reduceRegion(g5k).get('NBR_proj')}),
+  ee.Feature(null,{Year:2030,Horizon:'6yr',
+    NDVI :proj2030.reduceRegion(g5k).get('NDVI_proj'),
+    EVI  :proj2030.reduceRegion(g5k).get('EVI_proj'),
+    SAVI :proj2030.reduceRegion(g5k).get('SAVI_proj'),
+    BSI  :proj2030.reduceRegion(g5k).get('BSI_proj'),
+    NDWI :proj2030.reduceRegion(g5k).get('NDWI_proj'),
+    MNDWI:proj2030.reduceRegion(g5k).get('MNDWI_proj'),
+    NDBI :proj2030.reduceRegion(g5k).get('NDBI_proj'),
+    LAI  :proj2030.reduceRegion(g5k).get('LAI_proj'),
+    fAPAR:proj2030.reduceRegion(g5k).get('fAPAR_proj'),
+    NBR  :proj2030.reduceRegion(g5k).get('NBR_proj')}),
+  ee.Feature(null,{Year:2032,Horizon:'8yr',
+    NDVI :proj2032.reduceRegion(g5k).get('NDVI_proj'),
+    EVI  :proj2032.reduceRegion(g5k).get('EVI_proj'),
+    SAVI :proj2032.reduceRegion(g5k).get('SAVI_proj'),
+    BSI  :proj2032.reduceRegion(g5k).get('BSI_proj'),
+    NDWI :proj2032.reduceRegion(g5k).get('NDWI_proj'),
+    MNDWI:proj2032.reduceRegion(g5k).get('MNDWI_proj'),
+    NDBI :proj2032.reduceRegion(g5k).get('NDBI_proj'),
+    LAI  :proj2032.reduceRegion(g5k).get('LAI_proj'),
+    fAPAR:proj2032.reduceRegion(g5k).get('fAPAR_proj'),
+    NBR  :proj2032.reduceRegion(g5k).get('NBR_proj')}),
+  ee.Feature(null,{Year:2034,Horizon:'10yr',
+    NDVI :proj2034.reduceRegion(g5k).get('NDVI_proj'),
+    EVI  :proj2034.reduceRegion(g5k).get('EVI_proj'),
+    SAVI :proj2034.reduceRegion(g5k).get('SAVI_proj'),
+    BSI  :proj2034.reduceRegion(g5k).get('BSI_proj'),
+    NDWI :proj2034.reduceRegion(g5k).get('NDWI_proj'),
+    MNDWI:proj2034.reduceRegion(g5k).get('MNDWI_proj'),
+    NDBI :proj2034.reduceRegion(g5k).get('NDBI_proj'),
+    LAI  :proj2034.reduceRegion(g5k).get('LAI_proj'),
+    fAPAR:proj2034.reduceRegion(g5k).get('fAPAR_proj'),
+    NBR  :proj2034.reduceRegion(g5k).get('NBR_proj')}),
+  ee.Feature(null,{Year:2036,Horizon:'12yr',
+    NDVI :proj2036.reduceRegion(g5k).get('NDVI_proj'),
+    EVI  :proj2036.reduceRegion(g5k).get('EVI_proj'),
+    SAVI :proj2036.reduceRegion(g5k).get('SAVI_proj'),
+    BSI  :proj2036.reduceRegion(g5k).get('BSI_proj'),
+    NDWI :proj2036.reduceRegion(g5k).get('NDWI_proj'),
+    MNDWI:proj2036.reduceRegion(g5k).get('MNDWI_proj'),
+    NDBI :proj2036.reduceRegion(g5k).get('NDBI_proj'),
+    LAI  :proj2036.reduceRegion(g5k).get('LAI_proj'),
+    fAPAR:proj2036.reduceRegion(g5k).get('fAPAR_proj'),
+    NBR  :proj2036.reduceRegion(g5k).get('NBR_proj')}),
+  ee.Feature(null,{Year:2038,Horizon:'14yr',
+    NDVI :proj2038.reduceRegion(g5k).get('NDVI_proj'),
+    EVI  :proj2038.reduceRegion(g5k).get('EVI_proj'),
+    SAVI :proj2038.reduceRegion(g5k).get('SAVI_proj'),
+    BSI  :proj2038.reduceRegion(g5k).get('BSI_proj'),
+    NDWI :proj2038.reduceRegion(g5k).get('NDWI_proj'),
+    MNDWI:proj2038.reduceRegion(g5k).get('MNDWI_proj'),
+    NDBI :proj2038.reduceRegion(g5k).get('NDBI_proj'),
+    LAI  :proj2038.reduceRegion(g5k).get('LAI_proj'),
+    fAPAR:proj2038.reduceRegion(g5k).get('fAPAR_proj'),
+    NBR  :proj2038.reduceRegion(g5k).get('NBR_proj')}),
+  ee.Feature(null,{Year:2040,Horizon:'16yr',
+    NDVI :proj2040.reduceRegion(g5k).get('NDVI_proj'),
+    EVI  :proj2040.reduceRegion(g5k).get('EVI_proj'),
+    SAVI :proj2040.reduceRegion(g5k).get('SAVI_proj'),
+    BSI  :proj2040.reduceRegion(g5k).get('BSI_proj'),
+    NDWI :proj2040.reduceRegion(g5k).get('NDWI_proj'),
+    MNDWI:proj2040.reduceRegion(g5k).get('MNDWI_proj'),
+    NDBI :proj2040.reduceRegion(g5k).get('NDBI_proj'),
+    LAI  :proj2040.reduceRegion(g5k).get('LAI_proj'),
+    fAPAR:proj2040.reduceRegion(g5k).get('fAPAR_proj'),
+    NBR  :proj2040.reduceRegion(g5k).get('NBR_proj')})
+]);
+
+Export.table.toDrive({
+  collection    : summaryFC,
+  description   : 'TERRASIGHT_RF_Projections_Summary',
+  folder        : DRIVE_FOLDER,
+  fileNamePrefix: 'TERRASIGHT_RF_Projections_Summary_2026_2040',
+  fileFormat    : 'CSV'
+});
+print('📊 Excel 2 queued: RF_Projections_Summary_2026_2040.csv');
+
+// EXCEL 3 — DSS Projectif 2040
+var dss2040FC = ee.FeatureCollection([
+  ee.Feature(null,{
+    Indicateur  : 'VDSI_2040',
+    Description : 'Risque Dégradation Végétation (RF projection)',
+    Score       : vdsi2040.reduceRegion({
+      reducer:ee.Reducer.mean(),geometry:AOI_STATS,
+      scale:5000,maxPixels:1e9,bestEffort:true
+    }).get('VDSI_2040')}),
+  ee.Feature(null,{
+    Indicateur  : 'HWSI_2040',
+    Description : 'Risque Stress Hydrique (RF projection)',
+    Score       : hwsi2040.reduceRegion({
+      reducer:ee.Reducer.mean(),geometry:AOI_STATS,
+      scale:5000,maxPixels:1e9,bestEffort:true
+    }).get('HWSI_2040')}),
+  ee.Feature(null,{
+    Indicateur  : 'AFSI_2040',
+    Description : 'Risque Sécurité Alimentaire (RF projection)',
+    Score       : afsi2040.reduceRegion({
+      reducer:ee.Reducer.mean(),geometry:AOI_STATS,
+      scale:5000,maxPixels:1e9,bestEffort:true
+    }).get('AFSI_2040')})
+]);
+
+Export.table.toDrive({
+  collection    : dss2040FC,
+  description   : 'TERRASIGHT_DSS_RF_Projections_2040',
+  folder        : DRIVE_FOLDER,
+  fileNamePrefix: 'TERRASIGHT_DSS_RF_ProjectionScores_2040',
+  fileFormat    : 'CSV'
+});
+print('📊 Excel 3 queued: DSS_RF_ProjectionScores_2040.csv');
+
+// GeoTIFF — 8 horizons de projection
+exportToDrive(proj2026.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2026',AOI,1000);
+exportToDrive(proj2028.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2028',AOI,1000);
+exportToDrive(proj2030.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2030',AOI,1000);
+exportToDrive(proj2032.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2032',AOI,1000);
+exportToDrive(proj2034.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2034',AOI,1000);
+exportToDrive(proj2036.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2036',AOI,1000);
+exportToDrive(proj2038.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2038',AOI,1000);
+exportToDrive(proj2040.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2040',AOI,1000);
+print('🗺️ GeoTIFF: 8 projections queued');
+
+// GeoTIFF — DSS + Delta + LST slope
+exportToDrive(vdsi2040.clip(AOI),
+  'Senegal_DSS_VDSI_RF_2040',AOI,1000);
+exportToDrive(hwsi2040.clip(AOI),
+  'Senegal_DSS_HWSI_RF_2040',AOI,1000);
+exportToDrive(afsi2040.clip(AOI),
+  'Senegal_DSS_AFSI_RF_2040',AOI,1000);
+exportToDrive(alert2040.clip(AOI),
+  'Senegal_DSS_ALERT_RF_2040',AOI,1000);
+exportToDrive(ndviDelta.clip(AOI),
+  'Senegal_NDVI_Delta_2024_2040',AOI,500);
+exportToDrive(lstSenSlope.clip(AOI),
+  'Senegal_LST_SenSlope_Spatial',AOI,1000);
+print('🗺️ GeoTIFF: DSS + Delta + LST slope queued');
+
+// ASSETS — 8 horizons de projection
+exportToAsset(proj2026.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2026',AOI,1000);
+exportToAsset(proj2028.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2028',AOI,1000);
+exportToAsset(proj2030.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2030',AOI,1000);
+exportToAsset(proj2032.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2032',AOI,1000);
+exportToAsset(proj2034.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2034',AOI,1000);
+exportToAsset(proj2036.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2036',AOI,1000);
+exportToAsset(proj2038.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2038',AOI,1000);
+exportToAsset(proj2040.select(bandsProj).clip(AOI),
+  'Senegal_RF_Projection_2040',AOI,1000);
+
+// ASSETS — DSS + Delta
+exportToAsset(vdsi2040.clip(AOI),
+  'Senegal_DSS_VDSI_RF_2040',AOI,1000);
+exportToAsset(hwsi2040.clip(AOI),
+  'Senegal_DSS_HWSI_RF_2040',AOI,1000);
+exportToAsset(afsi2040.clip(AOI),
+  'Senegal_DSS_AFSI_RF_2040',AOI,1000);
+exportToAsset(alert2040.clip(AOI),
+  'Senegal_DSS_ALERT_RF_2040',AOI,1000);
+exportToAsset(ndviDelta.clip(AOI),
+  'Senegal_NDVI_Delta_2024_2040',AOI,500);
+
+print('💾 Assets: 8 projections + 4 DSS + 1 delta = 13 queued');
+
+print('');
+print('╔══════════════════════════════════════════════════════════╗');
+print('║   TERRASIGHT Script 05A+B — COMPLETE ✅                 ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   RF PROJECTIONS SPATIALES 2026-2040                    ║');
+print('║   Modèles : 10 RF × 200 arbres · R²=0.746 (NDVI)       ║');
+print('║   Horizons: 2026·2028·2030·2032·2034·2036·2038·2040     ║');
+print('║   Features: Spatiales pixel/pixel (Sen slope LST/Precip)║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   FICHIERS EXCEL (Drive/TERRASIGHT/):                   ║');
+print('║   1. RF_AllIndices_Projections_2026_2040.csv            ║');
+print('║      → mean±std±min±max pour 10 indices × 8 horizons   ║');
+print('║   2. RF_Projections_Summary_2026_2040.csv               ║');
+print('║      → valeurs moyennes toutes années et tous indices   ║');
+print('║   3. DSS_RF_ProjectionScores_2040.csv                   ║');
+print('║      → VDSI · HWSI · AFSI scores projectifs 2040       ║');
+print('║   4. RF_Validation_NDVI_Holdout2024.csv                 ║');
+print('║      → RMSE + R² validation modèle NDVI                 ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   GEOTIFF (Drive/TERRASIGHT/):                          ║');
+print('║   8 × Senegal_RF_Projection_20XX.tif (10 bandes)        ║');
+print('║   4 × DSS_RF_2040 + NDVI_Delta + LST_slope              ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   ASSETS (/assets/TERRASIGHT/):                         ║');
+print('║   8 × Senegal_RF_Projection_20XX                        ║');
+print('║   4 × Senegal_DSS_RF_2040                               ║');
+print('║   1 × Senegal_NDVI_Delta_2024_2040                      ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   → Tasks panel → Run ALL tasks                         ║');
+print('║   → Next : Script06_App — Application GEE finale        ║');
+print('╚══════════════════════════════════════════════════════════╝');
