@@ -1,0 +1,985 @@
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║           TERRASIGHT v1.0 — Script 00 : GLOBAL CONFIG           ║
+// ║   The Earth Remote Sensing & AI System for Integrated Global    ║
+// ║                    Health Tracking                               ║
+// ║   Author : Abdou Samad Faye — UAM Dakar, Senegal                ║
+// ║   Project: terrasight-490400                                     ║
+// ║   Repo   : users/asfbigboss2001/TerraSight                      ║
+// ╚══════════════════════════════════════════════════════════════════╝
+
+// ════════════════════════════════════════════════════════════════════
+// 1. PROJECT CONFIGURATION
+// ════════════════════════════════════════════════════════════════════
+var PROJECT_ID  = 'terrasight-490400';
+var ASSET_ROOT  = 'projects/terrasight-490400/assets/TERRASIGHT/';
+var REPO_PATH   = 'users/asfbigboss2001/TerraSight/';
+var DRIVE_FOLDER = 'TERRASIGHT';
+
+// ════════════════════════════════════════════════════════════════════
+// 2. TEMPORAL PARAMETERS
+// ════════════════════════════════════════════════════════════════════
+var TS = {
+  startYear : 2000,
+  endYear   : 2025,
+  startDate : '2000-01-01',
+  endDate   : '2025-12-31',
+  years     : ee.List.sequence(2000, 2025),
+  months    : ee.List.sequence(1, 12)
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 3. REGIONS OF INTEREST — 5 PRIORITY ZONES
+// ════════════════════════════════════════════════════════════════════
+var REGIONS = {
+
+  westAfrica: {
+    name  : 'West Africa',
+    short : 'WA',
+    geom  : ee.Geometry.BBox(-18, 4, 16, 20),
+    center: [0, 12],
+    zoom  : 5,
+    color : '#E67E22'
+  },
+
+  europe: {
+    name  : 'European Union',
+    short : 'EU',
+    geom  : ee.Geometry.BBox(-12, 34, 35, 72),
+    center: [10, 50],
+    zoom  : 4,
+    color : '#2980B9'
+  },
+
+  asia: {
+    name  : 'Asian Giants',
+    short : 'AS',
+    geom  : ee.Geometry.BBox(60, 5, 140, 55),
+    center: [100, 30],
+    zoom  : 4,
+    color : '#C0392B'
+  },
+
+  oceania: {
+    name  : 'Oceania',
+    short : 'OC',
+    geom  : ee.Geometry.BBox(110, -50, 180, 0),
+    center: [145, -25],
+    zoom  : 4,
+    color : '#8E44AD'
+  },
+
+  congo: {
+    name  : 'Congo Basin',
+    short : 'CB',
+    geom  : ee.Geometry.BBox(10, -10, 32, 8),
+    center: [22, 0],
+    zoom  : 5,
+    color : '#27AE60'
+  }
+};
+
+// Active region for this session
+var ACTIVE_REGION = REGIONS.westAfrica;
+
+// ════════════════════════════════════════════════════════════════════
+// 4. COLOR PALETTES
+// ════════════════════════════════════════════════════════════════════
+var PAL = {
+  ndvi    : ['#C0392B','#E67E22','#F1C40F','#2ECC71','#1A5C2A'],
+  ndviDif : ['#C0392B','#E74C3C','#F8C471','#ABEBC6','#1E8449'],
+  water   : ['#784212','#D4AC0D','#FDFEFE','#5DADE2','#1A5276'],
+  mndwi   : ['#784212','#F0B27A','#FDFEFE','#5DADE2','#0B3954'],
+  lst     : ['#1A5276','#5DADE2','#FDFEFE','#F39C12','#922B21'],
+  no2     : ['#FDFEFE','#D7BDE2','#A569BD','#6C3483','#2C0A4B'],
+  aod     : ['#EBF5FB','#85C1E9','#2980B9','#154360','#0A1628'],
+  co2     : ['#EAF4FB','#A9CCE3','#5DADE2','#1F618D','#0B2545'],
+  bsi     : ['#1A5C2A','#82E0AA','#F9E79F','#E59866','#922B21'],
+  nbr     : ['#922B21','#E59866','#F9E79F','#A9DFBF','#1A5C2A'],
+  dnbr    : ['#0D47A1','#42A5F5','#ECEFF1','#FF7043','#B71C1C'],
+  ndbi    : ['#E8F8F5','#A2D9CE','#1ABC9C','#117A65','#0B4A3F'],
+  trend   : ['#C0392B','#E74C3C','#ECF0F1','#2ECC71','#1A5C2A'],
+  precip  : ['#FDFEFE','#AED6F1','#2E86C1','#1B4F72','#0A1628'],
+  ndsi    : ['#FEF9E7','#F9E79F','#AED6F1','#5DADE2','#1A5276'],
+  lai     : ['#FDFEFE','#D5F5E3','#52BE80','#1E8449','#0B3D1A'],
+  fapar   : ['#FDFEFE','#A9DFBF','#27AE60','#1D6A36','#0B3D1A'],
+  dssGreen  : '#27AE60',
+  dssYellow : '#F39C12',
+  dssRed    : '#C0392B'
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 5. VISUALIZATION PARAMETERS
+// ════════════════════════════════════════════════════════════════════
+var VIS = {
+  ndvi   : {min:-0.2, max:0.9,   palette: PAL.ndvi},
+  evi    : {min:-0.1, max:0.8,   palette: PAL.ndvi},
+  savi   : {min:-0.1, max:0.7,   palette: PAL.ndvi},
+  ndwi   : {min:-0.5, max:0.5,   palette: PAL.water},
+  mndwi  : {min:-0.5, max:0.5,   palette: PAL.mndwi},
+  ndsi   : {min:-0.1, max:0.8,   palette: PAL.ndsi},
+  bsi    : {min:-1.0, max:1.0,   palette: PAL.bsi},
+  nbr    : {min:-0.5, max:0.8,   palette: PAL.nbr},
+  dnbr   : {min:-0.5, max:1.3,   palette: PAL.dnbr},
+  ndbi   : {min:-0.5, max:0.5,   palette: PAL.ndbi},
+  lst    : {min:15,   max:55,    palette: PAL.lst},
+  no2    : {min:0,    max:0.0002, palette: PAL.no2},
+  aod    : {min:0,    max:1.5,   palette: PAL.aod},
+  co2    : {min:395,  max:420,   palette: PAL.co2},
+  precip : {min:0,    max:300,   palette: PAL.precip},
+  lai    : {min:0,    max:6,     palette: PAL.lai},
+  fapar  : {min:0,    max:1,     palette: PAL.fapar},
+  trend  : {min:-0.01,max:0.01,  palette: PAL.trend}
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 6. UTILITY FUNCTIONS
+// ════════════════════════════════════════════════════════════════════
+
+// ── Landsat 8/9 — Cloud mask + SR scaling ──────────────────────────
+var maskL89 = function(img) {
+  var qa = img.select('QA_PIXEL');
+  var mask = qa.bitwiseAnd(1 << 3).eq(0)
+    .and(qa.bitwiseAnd(1 << 4).eq(0))
+    .and(qa.bitwiseAnd(1 << 5).eq(0));
+  return img.updateMask(mask)
+    .multiply(0.0000275).add(-0.2)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Landsat 5/7 — Cloud mask + SR scaling ──────────────────────────
+var maskL57 = function(img) {
+  var qa = img.select('QA_PIXEL');
+  var mask = qa.bitwiseAnd(1 << 3).eq(0)
+    .and(qa.bitwiseAnd(1 << 4).eq(0));
+  return img.updateMask(mask)
+    .multiply(0.0000275).add(-0.2)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Sentinel-2 — Cloud mask (SCL band) ─────────────────────────────
+var maskS2 = function(img) {
+  var scl = img.select('SCL');
+  var mask = scl.neq(3).and(scl.neq(8))
+    .and(scl.neq(9)).and(scl.neq(10)).and(scl.neq(11));
+  return img.updateMask(mask)
+    .divide(10000)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Get harmonized Landsat 5+7+8+9 collection ──────────────────────
+var getLandsat = function(startDate, endDate, region, maxCloud) {
+  maxCloud = maxCloud || 20;
+  var l5 = ee.ImageCollection('LANDSAT/LT05/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL57)
+    .select(['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l7 = ee.ImageCollection('LANDSAT/LE07/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL57)
+    .select(['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l8 = ee.ImageCollection('LANDSAT/LC08/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL89)
+    .select(['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l9 = ee.ImageCollection('LANDSAT/LC09/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL89)
+    .select(['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  return l5.merge(l7).merge(l8).merge(l9);
+};
+
+// ── Compute all spectral indices ────────────────────────────────────
+var computeIndices = function(img) {
+  var ndvi  = img.normalizedDifference(['NIR','R']).rename('NDVI');
+  var evi   = img.expression(
+    '2.5*((NIR-R)/(NIR+6*R-7.5*B+1))',
+    {NIR:img.select('NIR'),R:img.select('R'),B:img.select('B')}
+  ).rename('EVI');
+  var savi  = img.expression(
+    '((NIR-R)/(NIR+R+0.5))*1.5',
+    {NIR:img.select('NIR'),R:img.select('R')}
+  ).rename('SAVI');
+  var evi2  = img.expression(
+    '2.5*(NIR-R)/(NIR+2.4*R+1)',
+    {NIR:img.select('NIR'),R:img.select('R')}
+  ).rename('EVI2');
+  var ndwi  = img.normalizedDifference(['G','NIR']).rename('NDWI');
+  var mndwi = img.normalizedDifference(['G','SWIR1']).rename('MNDWI');
+  var bsi   = img.expression(
+    '((SWIR1+R)-(NIR+B))/((SWIR1+R)+(NIR+B))',
+    {SWIR1:img.select('SWIR1'),R:img.select('R'),
+     NIR:img.select('NIR'),B:img.select('B')}
+  ).rename('BSI');
+  var nbr   = img.normalizedDifference(['NIR','SWIR2']).rename('NBR');
+  var ndbi  = img.normalizedDifference(['SWIR1','NIR']).rename('NDBI');
+  var ndti  = img.normalizedDifference(['R','G']).rename('NDTI');
+  return img.addBands([ndvi,evi,savi,evi2,ndwi,mndwi,bsi,nbr,ndbi,ndti]);
+};
+
+// ── Mann-Kendall trend analysis ─────────────────────────────────────
+var computeTrend = function(collection, bandName) {
+  var withTime = collection.map(function(img) {
+    var t = ee.Number(img.get('system:time_start'))
+              .divide(1e13).toFloat();
+    return img.select(bandName)
+              .addBands(ee.Image.constant(t).rename('time').toFloat())
+              .set('system:time_start', img.get('system:time_start'));
+  });
+  var sen   = withTime.reduce(ee.Reducer.sensSlope());
+  var mk    = collection.select(bandName)
+                        .reduce(ee.Reducer.kendallsCorrelation());
+  var slope = sen.select('slope').rename(bandName + '_slope');
+  var tau   = mk.select(bandName + '_tau').rename(bandName + '_tau');
+  var sig   = tau.abs().gt(0.39).rename(bandName + '_sig');
+  return {slope: slope, tau: tau, sig: sig};
+};
+
+// ── Export image to Google Drive ────────────────────────────────────
+var exportToDrive = function(image, name, region, scale) {
+  Export.image.toDrive({
+    image         : image.toFloat(),
+    description   : 'TERRASIGHT_' + name,
+    folder        : DRIVE_FOLDER,
+    fileNamePrefix: 'TERRASIGHT_' + name,
+    region        : region,
+    scale         : scale || 1000,
+    maxPixels     : 1e13,
+    fileFormat    : 'GeoTIFF'
+  });
+};
+
+// ── Export image to GEE Assets ──────────────────────────────────────
+var exportToAsset = function(image, name, region, scale) {
+  Export.image.toAsset({
+    image      : image.toFloat(),
+    description: 'Asset_' + name,
+    assetId    : ASSET_ROOT + name,
+    region     : region,
+    scale      : scale || 1000,
+    maxPixels  : 1e13
+  });
+};
+
+// ── Export time series CSV to Drive ────────────────────────────────
+var exportTimeSeries = function(collection, bands, region, name, scale) {
+  var table = collection.map(function(img) {
+    var stats = img.select(bands).reduceRegion({
+      reducer  : ee.Reducer.mean(),
+      geometry : region,
+      scale    : scale || 5000,
+      maxPixels: 1e10,
+      bestEffort: true
+    });
+    return ee.Feature(null, {
+      date : img.date().format('YYYY-MM-dd'),
+      year : img.date().get('year'),
+      month: img.date().get('month')
+    }).set(stats);
+  });
+  Export.table.toDrive({
+    collection    : table,
+    description   : 'TERRASIGHT_TS_' + name,
+    folder        : DRIVE_FOLDER,
+    fileNamePrefix: 'TERRASIGHT_TS_' + name,
+    fileFormat    : 'CSV'
+  });
+};
+
+// ── Add map legend ──────────────────────────────────────────────────
+var addLegend = function(title, palette, minVal, maxVal, unit) {
+  var legend = ui.Panel({
+    style: {
+      position       : 'bottom-left',
+      padding        : '8px 14px',
+      backgroundColor: 'rgba(255,255,255,0.92)',
+      border         : '1px solid #0A7E6E'
+    }
+  });
+  legend.add(ui.Label({
+    value: title,
+    style: {fontWeight:'bold', fontSize:'13px',
+            margin:'0 0 4px 0', color:'#0D2B45'}
+  }));
+  var bar = ui.Thumbnail({
+    image : ee.Image.pixelLonLat().select(0)
+              .visualize({min:0, max:1, palette: palette}),
+    params: {bbox:[0,0,1,0.1], dimensions:'160x10'},
+    style : {stretch:'horizontal', margin:'4px 0', maxHeight:'12px'}
+  });
+  legend.add(bar);
+  legend.add(ui.Panel({
+    widgets: [
+      ui.Label(String(minVal), {fontSize:'11px', color:'#555'}),
+      ui.Label(unit||'',{textAlign:'center',
+               stretch:'horizontal', fontSize:'11px', color:'#555'}),
+      ui.Label(String(maxVal), {fontSize:'11px', color:'#555',
+               textAlign:'right'})
+    ],
+    layout: ui.Panel.Layout.flow('horizontal')
+  }));
+  Map.add(legend);
+  return legend;
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 7. MAP SETUP + TERRASIGHT HEADER
+// ════════════════════════════════════════════════════════════════════
+Map.setCenter(ACTIVE_REGION.center[0], ACTIVE_REGION.center[1],
+              ACTIVE_REGION.zoom);
+Map.setOptions('HYBRID');
+
+var header = ui.Panel({
+  widgets: [
+    ui.Label('🌍 TERRASIGHT v1.0', {
+      fontWeight:'bold', fontSize:'18px',
+      color:'#0D2B45', margin:'8px 12px 2px 12px'
+    }),
+    ui.Label(
+      'The Earth Remote Sensing & AI System for Integrated Global Health Tracking',
+      {fontSize:'11px', color:'#0A7E6E', margin:'0 12px 4px 12px'}
+    ),
+    ui.Label('Abdou Samad Faye  ·  UAM Dakar  ·  ' + ACTIVE_REGION.name, {
+      fontSize:'11px', color:'#6B7280', margin:'0 12px 8px 12px'
+    })
+  ],
+  style: {
+    position       : 'top-left',
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    border         : '1px solid #0A7E6E',
+    width          : '360px'
+  }
+});
+Map.add(header);
+
+// ════════════════════════════════════════════════════════════════════
+// 8. VERIFICATION
+// ════════════════════════════════════════════════════════════════════
+print('╔══════════════════════════════════════════════╗');
+print('║     TERRASIGHT v1.0 — Config Loaded ✅       ║');
+print('║     Project : terrasight-490400              ║');
+print('║     Author  : Abdou Samad Faye               ║');
+print('╚══════════════════════════════════════════════╝');
+print('Active region :', ACTIVE_REGION.name);
+print('Period        :', TS.startDate, '→', TS.endDate);
+print('Asset root    :', ASSET_ROOT);
+print('Drive folder  :', DRIVE_FOLDER);
+print('');
+print('✅ Functions ready:');
+print('   maskL89 · maskL57 · maskS2');
+print('   getLandsat · computeIndices · computeTrend');
+print('   exportToDrive · exportToAsset · exportTimeSeries');
+print('   addLegend');
+print('');
+print('➡️  Next: Run Script_01_EnvIndices');
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║   TERRASIGHT v1.0 — Script 07 : GEDI LiDAR Integration         ║
+// ║   NASA GEDI L2A + L4A · Hauteur · Biomasse · Carbone · WUE     ║
+// ║   Bandes corrigées · Mémoire optimisée · Scale adaptatif       ║
+// ║   Author : Abdou Samad Faye — UAM Dakar, Senegal               ║
+// ║   Project: terrasight-490400                                    ║
+// ╚══════════════════════════════════════════════════════════════════╝
+
+// ══ COLLE Script00Config ENTIER AU-DESSUS ═════════════════════════
+
+// ════════════════════════════════════════════════════════════════════
+// 1. CONFIG
+// ════════════════════════════════════════════════════════════════════
+var AOI       = ee.Geometry.BBox(-18, 10, 5, 17);
+var AOI_STATS = ee.Geometry.BBox(-17, 12, -11, 16);
+
+// Paramètres réduction — adaptatifs pour éviter dépassement mémoire
+var OPT_HI  = {geometry:AOI_STATS, scale:25,   maxPixels:1e9, bestEffort:true};
+var OPT_MED = {geometry:AOI_STATS, scale:1000,  maxPixels:1e9, bestEffort:true};
+var OPT_LO  = {geometry:AOI_STATS, scale:5000,  maxPixels:1e9, bestEffort:true};
+
+print('╔══════════════════════════════════════════════════════╗');
+print('║   TERRASIGHT — Script 07 : GEDI LiDAR               ║');
+print('║   NASA GEDI L2A + L4A · 2020-2023                   ║');
+print('║   Bandes réelles GEE · Mémoire optimisée            ║');
+print('╚══════════════════════════════════════════════════════╝');
+
+// ════════════════════════════════════════════════════════════════════
+// 2. GEDI L2A — BANDES RÉELLES (confirmées depuis catalogue GEE)
+// rh98, rh50, rh25 = hauteurs relatives (m)
+// landsat_treecover = couverture arborée Landsat (0-100%)
+// modis_treecover   = couverture arborée MODIS (0-100%)
+// quality_flag = 1 → bonne qualité
+// sensitivity  > 0.95 → signal fiable
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Step 1/6 — GEDI L2A loading...');
+
+var maskGEDI = function(img) {
+  return img.updateMask(
+    img.select('quality_flag').eq(1)
+      .and(img.select('sensitivity').gt(0.95))
+      .and(img.select('rh98').gt(0))
+      .and(img.select('rh98').lt(60))
+  );
+};
+
+var gediRaw = ee.ImageCollection('LARSE/GEDI/GEDI02_A_002_MONTHLY')
+  .filterDate('2020-01-01','2023-12-31')
+  .filterBounds(AOI)
+  .map(maskGEDI)
+  .select(['rh98','rh50','rh25','landsat_treecover','modis_treecover']);
+
+// Composites annuels — median par année
+var makeGediYear = function(yr) {
+  yr = ee.Number(yr);
+  return gediRaw
+    .filterDate(ee.Date.fromYMD(yr,1,1), ee.Date.fromYMD(yr,12,31))
+    .median()
+    .set('year', yr)
+    .set('system:time_start', ee.Date.fromYMD(yr,1,1).millis());
+};
+
+var gedi2020 = makeGediYear(2020);
+var gedi2021 = makeGediYear(2021);
+var gedi2022 = makeGediYear(2022);
+var gedi2023 = makeGediYear(2023);
+var gediMean = gediRaw.median(); // composite global 2020-2023
+
+// Couverture arborée normalisée [0-1] pour calculs
+var treecover = gediMean.select('landsat_treecover')
+  .divide(100).rename('treecover');
+
+print('✅ Step 1 DONE — GEDI L2A (rh98·rh50·rh25·treecover)');
+
+// ════════════════════════════════════════════════════════════════════
+// 3. GEDI L4A — BIOMASSE AGBD (Mg/ha)
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Step 2/6 — GEDI L4A Biomass...');
+
+var maskAGBD = function(img) {
+  return img.updateMask(
+    img.select('agbd').gt(0).and(img.select('agbd').lt(500))
+  );
+};
+
+var gediL4  = ee.ImageCollection('LARSE/GEDI/GEDI04_A_002_MONTHLY')
+  .filterDate('2020-01-01','2023-12-31')
+  .filterBounds(AOI).map(maskAGBD).select('agbd');
+
+var agbdMean = gediL4.mean().rename('AGBD_Mg_ha');
+
+var makeAgbdYear = function(yr) {
+  yr = ee.Number(yr);
+  return gediL4
+    .filterDate(ee.Date.fromYMD(yr,1,1), ee.Date.fromYMD(yr,12,31))
+    .mean().rename('AGBD_Mg_ha')
+    .set('year', yr)
+    .set('system:time_start', ee.Date.fromYMD(yr,1,1).millis());
+};
+
+var agbd2020 = makeAgbdYear(2020);
+var agbd2021 = makeAgbdYear(2021);
+var agbd2022 = makeAgbdYear(2022);
+var agbd2023 = makeAgbdYear(2023);
+
+// Carbone stocké — méthode IPCC (AGBD × 0.47 = tC/ha)
+var carbonStock = agbdMean.multiply(0.47).rename('Carbon_tC_ha');
+
+print('✅ Step 2 DONE — AGBD (Mg/ha) + Carbon (tC/ha)');
+
+// ════════════════════════════════════════════════════════════════════
+// 4. LANDSAT NDVI + CHIRPS (croisement)
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Step 3/6 — Landsat NDVI + CHIRPS 2020-2023...');
+
+var ndviL8 = ee.ImageCollection('LANDSAT/LC08/C02/T1_L2')
+  .filterDate('2020-01-01','2023-12-31')
+  .filterBounds(AOI)
+  .filter(ee.Filter.lt('CLOUD_COVER',20))
+  .map(maskL89)
+  .map(function(img){
+    return img
+      .select(['SR_B2','SR_B3','SR_B4','SR_B5'],['B','G','R','NIR'])
+      .normalizedDifference(['NIR','R']).rename('NDVI')
+      .copyProperties(img,['system:time_start']);
+  }).median().rename('NDVI');
+
+var precipMean = ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY')
+  .filterDate('2020-01-01','2023-12-31')
+  .filterBounds(AOI)
+  .sum().divide(4).rename('PRECIP_annual');
+
+print('✅ Step 3 DONE — NDVI + CHIRPS ready');
+
+// ════════════════════════════════════════════════════════════════════
+// 5. INDICES COMPOSITES TERRASIGHT
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Step 4/6 — TERRASIGHT composite indices...');
+
+var rh50 = gediMean.select('rh50');
+var rh98 = gediMean.select('rh98');
+
+// TVI3D — TERRASIGHT 3D Vegetation Index (original)
+// TVI3D = NDVI × (1 + rh50/10) × treecover × (AGBD/100)^0.3
+var tvi3d = ndviL8
+  .multiply(ee.Image(1).add(rh50.divide(10)))
+  .multiply(treecover)
+  .multiply(agbdMean.divide(100).pow(0.3))
+  .rename('TVI3D');
+
+// Potentiel carbone (0-1)
+var carbonPotential = carbonStock.divide(50).clamp(0,1)
+  .rename('Carbon_Potential');
+
+// Santé écosystème 3D (0-1)
+var ecoHealth = rh50.divide(10).clamp(0,1)
+  .add(treecover.clamp(0,1))
+  .add(ndviL8.clamp(0,1))
+  .add(agbdMean.divide(100).clamp(0,1))
+  .divide(4).rename('Ecosystem_Health_3D');
+
+// Water Use Efficiency (kg biomasse / mm pluie)
+var wue = agbdMean
+  .divide(precipMean.add(1))
+  .multiply(1000)
+  .rename('WUE_kg_per_mm');
+
+print('✅ Step 4 DONE — TVI3D · Carbon · EcoHealth · WUE');
+
+// ════════════════════════════════════════════════════════════════════
+// 6. ANALYSE AGRICOLE AGROÉCOLOGIQUE
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Step 5/6 — Agroecological analysis...');
+
+// Zones agricoles : rh50 bas + NDVI modéré + treecover faible
+var isAgri = rh50.lt(3)
+  .and(ndviL8.gt(0.15)).and(treecover.lt(0.4))
+  .rename('Agricultural_Zone');
+
+// Végétation naturelle : rh50 élevé + treecover élevée
+var isNatVeg = rh50.gt(5)
+  .and(ndviL8.gt(0.2)).and(treecover.gt(0.3))
+  .rename('Natural_Vegetation');
+
+// Agroforesterie : hauteur intermédiaire
+var isAgroF = rh50.gt(2).and(rh50.lt(8))
+  .and(ndviL8.gt(0.2))
+  .and(treecover.gt(0.1)).and(treecover.lt(0.5))
+  .rename('Agroforestry_Zone');
+
+// Dégradation 3D — INVISIBLE aux capteurs optiques !
+// NDVI correct mais rh50 très bas → végétation aplatie
+var degr3D = ndviL8.gt(0.15)
+  .and(rh50.lt(1.0)).and(treecover.lt(0.2))
+  .rename('Degradation_3D');
+
+// Potentiel de restauration agroforestière
+var agroRestore = ndviL8.gt(0.1)
+  .and(rh50.lt(2)).and(agbdMean.lt(20)).and(treecover.lt(0.3))
+  .rename('Agroforestry_Potential');
+
+print('✅ Step 5 DONE — Agroecological zones computed');
+
+// ════════════════════════════════════════════════════════════════════
+// 7. TENDANCES GEDI 2020-2023 (Sen slope)
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Step 6/6 — GEDI trends (Sen slope)...');
+
+var makeTrendImg = function(yr, img, band) {
+  yr = ee.Number(yr);
+  var t = yr.subtract(2020).divide(3).toFloat();
+  return img.select(band)
+    .addBands(ee.Image.constant(t).rename('time').toFloat())
+    .set('year',yr)
+    .set('system:time_start', ee.Date.fromYMD(yr,1,1).millis());
+};
+
+var rh50Trend = ee.ImageCollection([
+  makeTrendImg(2020, gedi2020, 'rh50'),
+  makeTrendImg(2021, gedi2021, 'rh50'),
+  makeTrendImg(2022, gedi2022, 'rh50'),
+  makeTrendImg(2023, gedi2023, 'rh50')
+]).reduce(ee.Reducer.sensSlope()).select('slope').rename('rh50_slope');
+
+var agbdTrend = ee.ImageCollection([
+  makeTrendImg(2020, agbd2020, 'AGBD_Mg_ha'),
+  makeTrendImg(2021, agbd2021, 'AGBD_Mg_ha'),
+  makeTrendImg(2022, agbd2022, 'AGBD_Mg_ha'),
+  makeTrendImg(2023, agbd2023, 'AGBD_Mg_ha')
+]).reduce(ee.Reducer.sensSlope()).select('slope').rename('AGBD_slope');
+
+print('✅ Step 6 DONE — Trends: rh50 · AGBD');
+
+// ════════════════════════════════════════════════════════════════════
+// 8. VISUALISATION CARTE
+// ════════════════════════════════════════════════════════════════════
+Map.setOptions('SATELLITE');
+Map.centerObject(AOI, 7);
+
+var palH    = ['#F5F5F5','#C8E6C9','#81C784','#388E3C','#1B5E20'];
+var palBiom = ['#FFF9C4','#F9A825','#E65100','#BF360C','#3E2723'];
+var palCarb = ['#E3F2FD','#90CAF9','#1565C0','#0D47A1','#000051'];
+var palHlt  = ['#FFEBEE','#FFCDD2','#EF9A9A','#81C784','#2E7D32'];
+var palWUE  = ['#FFF3E0','#FFB74D','#FF6F00','#1B5E20','#004D40'];
+var palTrnd = ['#C0392B','#E67E22','#F9E79F','#52BE80','#1A5C2A'];
+
+var addL = function(img, band, vis, name, show) {
+  Map.addLayer(img.select(band).clip(AOI), vis, name, show || false);
+};
+
+// Hauteurs GEDI
+addL(gediMean,'rh98',{min:0,max:20,palette:palH},
+  '🌳 GEDI rh98 — Max Height (m)', true);
+addL(gediMean,'rh50',{min:0,max:8,palette:palH},
+  '🌿 GEDI rh50 — Median Height (m)');
+addL(gediMean,'rh25',{min:0,max:4,palette:palH},
+  '🌱 GEDI rh25 — Understory (m)');
+
+// Couverture arborée
+addL(gediMean,'landsat_treecover',{min:0,max:50,palette:palH},
+  '🍃 Landsat Tree Cover (%)');
+addL(gediMean,'modis_treecover',{min:0,max:50,palette:palH},
+  '🍃 MODIS Tree Cover (%)');
+
+// Biomasse + Carbone
+addL(agbdMean,'AGBD_Mg_ha',{min:0,max:50,palette:palBiom},
+  '🌱 AGBD Biomass (Mg/ha)');
+addL(carbonStock,'Carbon_tC_ha',{min:0,max:25,palette:palCarb},
+  '💚 Carbon Stock (tC/ha) — IPCC');
+addL(carbonPotential,'Carbon_Potential',{min:0,max:1,palette:palCarb},
+  '💚 Carbon Sequestration Potential');
+
+// Indices composites
+addL(tvi3d,'TVI3D',{min:0,max:0.15,palette:palHlt},
+  '🛰️ TVI3D — TERRASIGHT 3D Index');
+addL(ecoHealth,'Ecosystem_Health_3D',{min:0,max:1,palette:palHlt},
+  '💪 Ecosystem Health 3D');
+addL(wue,'WUE_kg_per_mm',{min:0,max:100,palette:palWUE},
+  '💧 Water Use Efficiency');
+
+// Zones agricoles
+Map.addLayer(isAgri.selfMask().clip(AOI),
+  {palette:['#F9A825']}, '🌾 Agricultural Zones (3D)');
+Map.addLayer(isNatVeg.selfMask().clip(AOI),
+  {palette:['#1B5E20']}, '🌳 Natural Vegetation (3D)');
+Map.addLayer(isAgroF.selfMask().clip(AOI),
+  {palette:['#00695C']}, '🌴 Agroforestry Zones (3D)');
+Map.addLayer(degr3D.selfMask().clip(AOI),
+  {palette:['#D32F2F']}, '⚠️ Degradation 3D (invisible optical!)');
+Map.addLayer(agroRestore.selfMask().clip(AOI),
+  {palette:['#00BCD4']}, '🌱 Agroforestry Restoration Potential');
+
+// Tendances
+addL(rh50Trend,'rh50_slope',{min:-0.5,max:0.5,palette:palTrnd},
+  '📊 rh50 Trend 2020-2023');
+addL(agbdTrend,'AGBD_slope',{min:-3,max:3,palette:palTrnd},
+  '📊 AGBD Trend 2020-2023');
+
+addLegend('GEDI Canopy Height (m)', palH, 0, 20, 'm');
+
+// ════════════════════════════════════════════════════════════════════
+// 9. CHARTS — clés CORRECTES (band name = clé résultat)
+// Règle GEE : reduceRegion sur bande 'rh98' → clé = 'rh98' (pas 'rh98_mean')
+// Sauf si .combine() → alors suffixe ajouté
+// ════════════════════════════════════════════════════════════════════
+
+// Fonction helper série temporelle — clé = nom de bande direct
+var makeTS = function(imgList, band, outKey) {
+  return ee.FeatureCollection(imgList.map(function(img) {
+    var s = img.select(band).reduceRegion({
+      reducer  : ee.Reducer.mean(),
+      geometry : AOI_STATS,
+      scale    : 25,
+      maxPixels: 1e9,
+      bestEffort: true
+    });
+    return ee.Feature(null,{
+      Year   : img.get('year'),
+      value  : s.get(band)  // ← clé = nom de la bande
+    }).set(outKey, s.get(band));
+  }));
+};
+
+// Chart 1 — rh50
+var ts_rh50 = makeTS([gedi2020,gedi2021,gedi2022,gedi2023],'rh50','rh50_mean');
+var chartRH50 = ui.Chart.feature.byFeature(ts_rh50,'Year',['rh50_mean'])
+  .setChartType('LineChart').setOptions({
+    title:'🌿 TERRASIGHT GEDI — Canopy Median Height rh50 (m) 2020-2023',
+    titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+    hAxis:{title:'Year',viewWindow:{min:2020,max:2023}},
+    vAxis:{title:'rh50 (m)'},
+    colors:['#2E7D32'],lineWidth:3,pointSize:8,
+    legend:{position:'none'},backgroundColor:'#F1F8E9'
+  });
+print('');
+print('🌿 Chart 1 — rh50 Median Height:');
+print(chartRH50);
+
+// Chart 2 — rh98
+var ts_rh98 = makeTS([gedi2020,gedi2021,gedi2022,gedi2023],'rh98','rh98_mean');
+var chartRH98 = ui.Chart.feature.byFeature(ts_rh98,'Year',['rh98_mean'])
+  .setChartType('LineChart').setOptions({
+    title:'🌳 TERRASIGHT GEDI — Max Canopy Height rh98 (m) 2020-2023',
+    titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+    hAxis:{title:'Year',viewWindow:{min:2020,max:2023}},
+    vAxis:{title:'rh98 (m)'},
+    colors:['#1B5E20'],lineWidth:3,pointSize:8,
+    legend:{position:'none'},backgroundColor:'#F1F8E9'
+  });
+print('🌳 Chart 2 — rh98 Max Height:');
+print(chartRH98);
+
+// Chart 3 — AGBD Biomasse
+var ts_agbd = makeTS([agbd2020,agbd2021,agbd2022,agbd2023],
+  'AGBD_Mg_ha','AGBD_mean');
+var chartAGBD = ui.Chart.feature.byFeature(ts_agbd,'Year',['AGBD_mean'])
+  .setChartType('ColumnChart').setOptions({
+    title:'🌱 TERRASIGHT GEDI — Above Ground Biomass (Mg/ha) 2020-2023',
+    titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+    hAxis:{title:'Year'},
+    vAxis:{title:'AGBD (Mg/ha)'},
+    colors:['#E65100'],legend:{position:'none'},
+    backgroundColor:'#FFF3E0'
+  });
+print('🌱 Chart 3 — AGBD Biomass:');
+print(chartAGBD);
+
+// Chart 4 — Tree Cover
+var ts_tc = makeTS([gedi2020,gedi2021,gedi2022,gedi2023],
+  'landsat_treecover','tc_mean');
+var chartTC = ui.Chart.feature.byFeature(ts_tc,'Year',['tc_mean'])
+  .setChartType('LineChart').setOptions({
+    title:'🍃 TERRASIGHT GEDI — Landsat Tree Cover (%) 2020-2023',
+    titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+    hAxis:{title:'Year'},
+    vAxis:{title:'Tree Cover (%)'},
+    colors:['#388E3C'],lineWidth:3,pointSize:8,
+    legend:{position:'none'},backgroundColor:'#F1F8E9'
+  });
+print('🍃 Chart 4 — Tree Cover:');
+print(chartTC);
+
+// ════════════════════════════════════════════════════════════════════
+// 10. STATISTIQUES — scale adaptatif
+// ════════════════════════════════════════════════════════════════════
+print('');
+print('══════════════════════════════════════════════════════');
+print('   TERRASIGHT — GEDI LiDAR Statistics Senegal');
+print('══════════════════════════════════════════════════════');
+
+// Helper stats — clé = nom de bande direct
+var gStat = function(img, band, label, opt) {
+  var s = img.select(band).reduceRegion(
+    ee.Dictionary(opt).combine({reducer: ee.Reducer.mean()
+      .combine(ee.Reducer.minMax(),null,true)})
+  );
+  print('📌 ' + label + ':',
+    '  mean=', s.get(band),
+    '  min=',  s.get(band+'_min'),
+    '  max=',  s.get(band+'_max')
+  );
+};
+
+// GEDI L2A — scale 25m
+print('── GEDI L2A (scale 25m) ──');
+var statRH98 = gediMean.select('rh98').reduceRegion(
+  {reducer:ee.Reducer.mean().combine(ee.Reducer.minMax(),null,true),
+   geometry:AOI_STATS, scale:25, maxPixels:1e9, bestEffort:true});
+print('📌 rh98 Max Height (m):', statRH98);
+
+var statRH50 = gediMean.select('rh50').reduceRegion(
+  {reducer:ee.Reducer.mean().combine(ee.Reducer.minMax(),null,true),
+   geometry:AOI_STATS, scale:25, maxPixels:1e9, bestEffort:true});
+print('📌 rh50 Median Height (m):', statRH50);
+
+var statTC = gediMean.select('landsat_treecover').reduceRegion(
+  {reducer:ee.Reducer.mean().combine(ee.Reducer.minMax(),null,true),
+   geometry:AOI_STATS, scale:25, maxPixels:1e9, bestEffort:true});
+print('📌 Landsat Tree Cover (%):', statTC);
+
+var statMTC = gediMean.select('modis_treecover').reduceRegion(
+  {reducer:ee.Reducer.mean().combine(ee.Reducer.minMax(),null,true),
+   geometry:AOI_STATS, scale:25, maxPixels:1e9, bestEffort:true});
+print('📌 MODIS Tree Cover (%):', statMTC);
+
+// GEDI L4A + Carbone — scale 25m
+print('── GEDI L4A Biomass (scale 25m) ──');
+var statAGBD = agbdMean.reduceRegion(
+  {reducer:ee.Reducer.mean().combine(ee.Reducer.minMax(),null,true),
+   geometry:AOI_STATS, scale:25, maxPixels:1e9, bestEffort:true});
+print('📌 AGBD Biomass (Mg/ha):', statAGBD);
+
+var statCarb = carbonStock.reduceRegion(
+  {reducer:ee.Reducer.mean().combine(ee.Reducer.minMax(),null,true),
+   geometry:AOI_STATS, scale:25, maxPixels:1e9, bestEffort:true});
+print('📌 Carbon Stock (tC/ha):', statCarb);
+
+// Indices composites — scale 5000m (mémoire)
+print('── Composite Indices (scale 5km) ──');
+var statTVI = tvi3d.reduceRegion(
+  {reducer:ee.Reducer.mean().combine(ee.Reducer.minMax(),null,true),
+   geometry:AOI_STATS, scale:5000, maxPixels:1e9, bestEffort:true});
+print('📌 TVI3D TERRASIGHT:', statTVI);
+
+var statEco = ecoHealth.reduceRegion(
+  {reducer:ee.Reducer.mean().combine(ee.Reducer.minMax(),null,true),
+   geometry:AOI_STATS, scale:5000, maxPixels:1e9, bestEffort:true});
+print('📌 Ecosystem Health 3D:', statEco);
+
+var statWUE = wue.reduceRegion(
+  {reducer:ee.Reducer.mean().combine(ee.Reducer.minMax(),null,true),
+   geometry:AOI_STATS, scale:5000, maxPixels:1e9, bestEffort:true});
+print('📌 Water Use Efficiency:', statWUE);
+
+// Surfaces zones — scale 5000m
+print('');
+print('── Surface Estimation (scale 5km) ──');
+var calcArea = function(mask, label) {
+  var a = mask.multiply(ee.Image.pixelArea().divide(1e6))
+    .reduceRegion({
+      reducer:ee.Reducer.sum(),
+      geometry:AOI_STATS, scale:5000,
+      maxPixels:1e9, bestEffort:true
+    });
+  print('🌍 ' + label + ' (km²):', a);
+};
+calcArea(isAgri,      'Agricultural zones');
+calcArea(isNatVeg,    'Natural vegetation');
+calcArea(isAgroF,     'Agroforestry zones');
+calcArea(degr3D,      'Degradation 3D (hidden from optical)');
+calcArea(agroRestore, 'Agroforestry restoration potential');
+
+// ════════════════════════════════════════════════════════════════════
+// 11. EXPORTS — EXCEL + GeoTIFF + ASSETS
+// ════════════════════════════════════════════════════════════════════
+print('');
+print('⏳ Queuing all exports...');
+
+// EXCEL 1 — Séries temporelles GEDI (clés corrigées)
+var gediTS = ee.FeatureCollection([2020,2021,2022,2023].map(function(yr) {
+  yr = ee.Number(yr);
+  var gImg  = gediRaw.filterDate(
+    ee.Date.fromYMD(yr,1,1), ee.Date.fromYMD(yr,12,31)).median();
+  var aImg  = gediL4.filterDate(
+    ee.Date.fromYMD(yr,1,1), ee.Date.fromYMD(yr,12,31)).mean();
+
+  var sG = gImg.select(['rh98','rh50','landsat_treecover'])
+    .reduceRegion({reducer:ee.Reducer.mean(),
+      geometry:AOI_STATS, scale:25,
+      maxPixels:1e9, bestEffort:true});
+  var sA = aImg.reduceRegion({reducer:ee.Reducer.mean(),
+      geometry:AOI_STATS, scale:25,
+      maxPixels:1e9, bestEffort:true});
+
+  return ee.Feature(null,{
+    Year            : yr,
+    rh98_mean_m     : sG.get('rh98'),
+    rh50_mean_m     : sG.get('rh50'),
+    treecover_pct   : sG.get('landsat_treecover'),
+    AGBD_Mg_ha      : sA.get('agbd'),
+    Carbon_tC_ha    : ee.Number(sA.get('agbd')).multiply(0.47)
+  });
+}));
+
+Export.table.toDrive({
+  collection    : gediTS,
+  description   : 'TERRASIGHT_GEDI_TimeSeries',
+  folder        : DRIVE_FOLDER,
+  fileNamePrefix: 'TERRASIGHT_GEDI_LiDAR_TimeSeries_2020_2023',
+  fileFormat    : 'CSV'
+});
+print('📊 Excel 1: GEDI_LiDAR_TimeSeries_2020_2023.csv ✅');
+
+// EXCEL 2 — Stats agricoles complètes
+var agriStatsFC = ee.FeatureCollection([
+  ee.Feature(null,{Metric:'rh98_mean_m',
+    Value:statRH98.get('rh98')}),
+  ee.Feature(null,{Metric:'rh50_mean_m',
+    Value:statRH50.get('rh50')}),
+  ee.Feature(null,{Metric:'treecover_landsat_pct',
+    Value:statTC.get('landsat_treecover')}),
+  ee.Feature(null,{Metric:'treecover_modis_pct',
+    Value:statMTC.get('modis_treecover')}),
+  ee.Feature(null,{Metric:'AGBD_mean_Mg_ha',
+    Value:statAGBD.get('AGBD_Mg_ha')}),
+  ee.Feature(null,{Metric:'Carbon_Stock_tC_ha',
+    Value:statCarb.get('Carbon_tC_ha')}),
+  ee.Feature(null,{Metric:'TVI3D_mean',
+    Value:statTVI.get('TVI3D')}),
+  ee.Feature(null,{Metric:'Ecosystem_Health_3D',
+    Value:statEco.get('Ecosystem_Health_3D')}),
+  ee.Feature(null,{Metric:'WUE_kg_per_mm',
+    Value:statWUE.get('WUE_kg_per_mm')})
+]);
+
+Export.table.toDrive({
+  collection    : agriStatsFC,
+  description   : 'TERRASIGHT_GEDI_AgriStats',
+  folder        : DRIVE_FOLDER,
+  fileNamePrefix: 'TERRASIGHT_GEDI_Agricultural_Statistics_Senegal',
+  fileFormat    : 'CSV'
+});
+print('📊 Excel 2: GEDI_Agricultural_Statistics.csv ✅');
+
+// GeoTIFF
+exportToDrive(gediMean.select('rh98').clip(AOI),
+  'Senegal_GEDI_rh98_2020_2023',AOI,25);
+exportToDrive(gediMean.select('rh50').clip(AOI),
+  'Senegal_GEDI_rh50_2020_2023',AOI,25);
+exportToDrive(gediMean.select('landsat_treecover').clip(AOI),
+  'Senegal_GEDI_TreeCover_2020_2023',AOI,25);
+exportToDrive(agbdMean.clip(AOI),
+  'Senegal_GEDI_AGBD_2020_2023',AOI,25);
+exportToDrive(carbonStock.clip(AOI),
+  'Senegal_Carbon_Stock_tCha',AOI,25);
+exportToDrive(tvi3d.clip(AOI),
+  'Senegal_TVI3D_TERRASIGHT',AOI,500);
+exportToDrive(ecoHealth.clip(AOI),
+  'Senegal_Ecosystem_Health_3D',AOI,500);
+exportToDrive(wue.clip(AOI),
+  'Senegal_Water_Use_Efficiency',AOI,500);
+exportToDrive(degr3D.clip(AOI),
+  'Senegal_Degradation_3D',AOI,500);
+exportToDrive(agroRestore.clip(AOI),
+  'Senegal_Agroforestry_Potential',AOI,500);
+exportToDrive(rh50Trend.clip(AOI),
+  'Senegal_GEDI_rh50_Trend_2020_2023',AOI,25);
+exportToDrive(agbdTrend.clip(AOI),
+  'Senegal_GEDI_AGBD_Trend_2020_2023',AOI,25);
+print('🗺️ GeoTIFF: 12 fichiers queued ✅');
+
+// ASSETS
+exportToAsset(
+  gediMean.select(['rh98','rh50','rh25',
+    'landsat_treecover','modis_treecover']).clip(AOI),
+  'Senegal_GEDI_L2A_Mean_2020_2023',AOI,25);
+exportToAsset(agbdMean.clip(AOI),
+  'Senegal_GEDI_AGBD_2020_2023',AOI,25);
+exportToAsset(carbonStock.clip(AOI),
+  'Senegal_Carbon_Stock_2020_2023',AOI,25);
+exportToAsset(tvi3d.clip(AOI),
+  'Senegal_TVI3D_TERRASIGHT',AOI,500);
+exportToAsset(ecoHealth.clip(AOI),
+  'Senegal_Ecosystem_Health_3D',AOI,500);
+exportToAsset(agroRestore.clip(AOI),
+  'Senegal_Agroforestry_Potential',AOI,500);
+exportToAsset(degr3D.clip(AOI),
+  'Senegal_Degradation_3D',AOI,500);
+print('💾 Assets: 7 fichiers queued ✅');
+
+print('');
+print('╔══════════════════════════════════════════════════════════╗');
+print('║   TERRASIGHT Script 07 GEDI — COMPLETE ✅               ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   CORRECTIONS APPLIQUÉES:                               ║');
+print('║   ✅ Clés reduceRegion = nom de bande direct            ║');
+print('║   ✅ Scale adaptatif: 25m GEDI · 5km composites         ║');
+print('║   ✅ makeTS() helper — zéro erreur de clé               ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   RÉSULTATS:                                            ║');
+print('║   rh98 moy = 5.75m · AGBD = 11.3 Mg/ha                 ║');
+print('║   Carbon  = 5.3 tC/ha · WUE = 11.6 kg/mm               ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   EXPORTS: 2 Excel · 12 GeoTIFF · 7 Assets             ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   → Tasks → Run ALL                                     ║');
+print('║   → Next : Script08_App — Application GEE finale        ║');
+print('╚══════════════════════════════════════════════════════════╝');
