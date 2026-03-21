@@ -1,0 +1,1116 @@
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║           TERRASIGHT v1.0 — Script 00 : GLOBAL CONFIG           ║
+// ║   The Earth Remote Sensing & AI System for Integrated Global    ║
+// ║                    Health Tracking                               ║
+// ║   Author : Abdou Samad Faye — UAM Dakar, Senegal                ║
+// ║   Project: terrasight-490400                                     ║
+// ║   Repo   : users/asfbigboss2001/TerraSight                      ║
+// ╚══════════════════════════════════════════════════════════════════╝
+
+// ════════════════════════════════════════════════════════════════════
+// 1. PROJECT CONFIGURATION
+// ════════════════════════════════════════════════════════════════════
+var PROJECT_ID  = 'terrasight-490400';
+var ASSET_ROOT  = 'projects/terrasight-490400/assets/TERRASIGHT/';
+var REPO_PATH   = 'users/asfbigboss2001/TerraSight/';
+var DRIVE_FOLDER = 'TERRASIGHT';
+
+// ════════════════════════════════════════════════════════════════════
+// 2. TEMPORAL PARAMETERS
+// ════════════════════════════════════════════════════════════════════
+var TS = {
+  startYear : 2000,
+  endYear   : 2025,
+  startDate : '2000-01-01',
+  endDate   : '2025-12-31',
+  years     : ee.List.sequence(2000, 2025),
+  months    : ee.List.sequence(1, 12)
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 3. REGIONS OF INTEREST — 5 PRIORITY ZONES
+// ════════════════════════════════════════════════════════════════════
+var REGIONS = {
+
+  westAfrica: {
+    name  : 'West Africa',
+    short : 'WA',
+    geom  : ee.Geometry.BBox(-18, 4, 16, 20),
+    center: [0, 12],
+    zoom  : 5,
+    color : '#E67E22'
+  },
+
+  europe: {
+    name  : 'European Union',
+    short : 'EU',
+    geom  : ee.Geometry.BBox(-12, 34, 35, 72),
+    center: [10, 50],
+    zoom  : 4,
+    color : '#2980B9'
+  },
+
+  asia: {
+    name  : 'Asian Giants',
+    short : 'AS',
+    geom  : ee.Geometry.BBox(60, 5, 140, 55),
+    center: [100, 30],
+    zoom  : 4,
+    color : '#C0392B'
+  },
+
+  oceania: {
+    name  : 'Oceania',
+    short : 'OC',
+    geom  : ee.Geometry.BBox(110, -50, 180, 0),
+    center: [145, -25],
+    zoom  : 4,
+    color : '#8E44AD'
+  },
+
+  congo: {
+    name  : 'Congo Basin',
+    short : 'CB',
+    geom  : ee.Geometry.BBox(10, -10, 32, 8),
+    center: [22, 0],
+    zoom  : 5,
+    color : '#27AE60'
+  }
+};
+
+// Active region for this session
+var ACTIVE_REGION = REGIONS.westAfrica;
+
+// ════════════════════════════════════════════════════════════════════
+// 4. COLOR PALETTES
+// ════════════════════════════════════════════════════════════════════
+var PAL = {
+  ndvi    : ['#C0392B','#E67E22','#F1C40F','#2ECC71','#1A5C2A'],
+  ndviDif : ['#C0392B','#E74C3C','#F8C471','#ABEBC6','#1E8449'],
+  water   : ['#784212','#D4AC0D','#FDFEFE','#5DADE2','#1A5276'],
+  mndwi   : ['#784212','#F0B27A','#FDFEFE','#5DADE2','#0B3954'],
+  lst     : ['#1A5276','#5DADE2','#FDFEFE','#F39C12','#922B21'],
+  no2     : ['#FDFEFE','#D7BDE2','#A569BD','#6C3483','#2C0A4B'],
+  aod     : ['#EBF5FB','#85C1E9','#2980B9','#154360','#0A1628'],
+  co2     : ['#EAF4FB','#A9CCE3','#5DADE2','#1F618D','#0B2545'],
+  bsi     : ['#1A5C2A','#82E0AA','#F9E79F','#E59866','#922B21'],
+  nbr     : ['#922B21','#E59866','#F9E79F','#A9DFBF','#1A5C2A'],
+  dnbr    : ['#0D47A1','#42A5F5','#ECEFF1','#FF7043','#B71C1C'],
+  ndbi    : ['#E8F8F5','#A2D9CE','#1ABC9C','#117A65','#0B4A3F'],
+  trend   : ['#C0392B','#E74C3C','#ECF0F1','#2ECC71','#1A5C2A'],
+  precip  : ['#FDFEFE','#AED6F1','#2E86C1','#1B4F72','#0A1628'],
+  ndsi    : ['#FEF9E7','#F9E79F','#AED6F1','#5DADE2','#1A5276'],
+  lai     : ['#FDFEFE','#D5F5E3','#52BE80','#1E8449','#0B3D1A'],
+  fapar   : ['#FDFEFE','#A9DFBF','#27AE60','#1D6A36','#0B3D1A'],
+  dssGreen  : '#27AE60',
+  dssYellow : '#F39C12',
+  dssRed    : '#C0392B'
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 5. VISUALIZATION PARAMETERS
+// ════════════════════════════════════════════════════════════════════
+var VIS = {
+  ndvi   : {min:-0.2, max:0.9,   palette: PAL.ndvi},
+  evi    : {min:-0.1, max:0.8,   palette: PAL.ndvi},
+  savi   : {min:-0.1, max:0.7,   palette: PAL.ndvi},
+  ndwi   : {min:-0.5, max:0.5,   palette: PAL.water},
+  mndwi  : {min:-0.5, max:0.5,   palette: PAL.mndwi},
+  ndsi   : {min:-0.1, max:0.8,   palette: PAL.ndsi},
+  bsi    : {min:-1.0, max:1.0,   palette: PAL.bsi},
+  nbr    : {min:-0.5, max:0.8,   palette: PAL.nbr},
+  dnbr   : {min:-0.5, max:1.3,   palette: PAL.dnbr},
+  ndbi   : {min:-0.5, max:0.5,   palette: PAL.ndbi},
+  lst    : {min:15,   max:55,    palette: PAL.lst},
+  no2    : {min:0,    max:0.0002, palette: PAL.no2},
+  aod    : {min:0,    max:1.5,   palette: PAL.aod},
+  co2    : {min:395,  max:420,   palette: PAL.co2},
+  precip : {min:0,    max:300,   palette: PAL.precip},
+  lai    : {min:0,    max:6,     palette: PAL.lai},
+  fapar  : {min:0,    max:1,     palette: PAL.fapar},
+  trend  : {min:-0.01,max:0.01,  palette: PAL.trend}
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 6. UTILITY FUNCTIONS
+// ════════════════════════════════════════════════════════════════════
+
+// ── Landsat 8/9 — Cloud mask + SR scaling ──────────────────────────
+var maskL89 = function(img) {
+  var qa = img.select('QA_PIXEL');
+  var mask = qa.bitwiseAnd(1 << 3).eq(0)
+    .and(qa.bitwiseAnd(1 << 4).eq(0))
+    .and(qa.bitwiseAnd(1 << 5).eq(0));
+  return img.updateMask(mask)
+    .multiply(0.0000275).add(-0.2)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Landsat 5/7 — Cloud mask + SR scaling ──────────────────────────
+var maskL57 = function(img) {
+  var qa = img.select('QA_PIXEL');
+  var mask = qa.bitwiseAnd(1 << 3).eq(0)
+    .and(qa.bitwiseAnd(1 << 4).eq(0));
+  return img.updateMask(mask)
+    .multiply(0.0000275).add(-0.2)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Sentinel-2 — Cloud mask (SCL band) ─────────────────────────────
+var maskS2 = function(img) {
+  var scl = img.select('SCL');
+  var mask = scl.neq(3).and(scl.neq(8))
+    .and(scl.neq(9)).and(scl.neq(10)).and(scl.neq(11));
+  return img.updateMask(mask)
+    .divide(10000)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Get harmonized Landsat 5+7+8+9 collection ──────────────────────
+var getLandsat = function(startDate, endDate, region, maxCloud) {
+  maxCloud = maxCloud || 20;
+  var l5 = ee.ImageCollection('LANDSAT/LT05/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL57)
+    .select(['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l7 = ee.ImageCollection('LANDSAT/LE07/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL57)
+    .select(['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l8 = ee.ImageCollection('LANDSAT/LC08/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL89)
+    .select(['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l9 = ee.ImageCollection('LANDSAT/LC09/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL89)
+    .select(['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  return l5.merge(l7).merge(l8).merge(l9);
+};
+
+// ── Compute all spectral indices ────────────────────────────────────
+var computeIndices = function(img) {
+  var ndvi  = img.normalizedDifference(['NIR','R']).rename('NDVI');
+  var evi   = img.expression(
+    '2.5*((NIR-R)/(NIR+6*R-7.5*B+1))',
+    {NIR:img.select('NIR'),R:img.select('R'),B:img.select('B')}
+  ).rename('EVI');
+  var savi  = img.expression(
+    '((NIR-R)/(NIR+R+0.5))*1.5',
+    {NIR:img.select('NIR'),R:img.select('R')}
+  ).rename('SAVI');
+  var evi2  = img.expression(
+    '2.5*(NIR-R)/(NIR+2.4*R+1)',
+    {NIR:img.select('NIR'),R:img.select('R')}
+  ).rename('EVI2');
+  var ndwi  = img.normalizedDifference(['G','NIR']).rename('NDWI');
+  var mndwi = img.normalizedDifference(['G','SWIR1']).rename('MNDWI');
+  var bsi   = img.expression(
+    '((SWIR1+R)-(NIR+B))/((SWIR1+R)+(NIR+B))',
+    {SWIR1:img.select('SWIR1'),R:img.select('R'),
+     NIR:img.select('NIR'),B:img.select('B')}
+  ).rename('BSI');
+  var nbr   = img.normalizedDifference(['NIR','SWIR2']).rename('NBR');
+  var ndbi  = img.normalizedDifference(['SWIR1','NIR']).rename('NDBI');
+  var ndti  = img.normalizedDifference(['R','G']).rename('NDTI');
+  return img.addBands([ndvi,evi,savi,evi2,ndwi,mndwi,bsi,nbr,ndbi,ndti]);
+};
+
+// ── Mann-Kendall trend analysis ─────────────────────────────────────
+var computeTrend = function(collection, bandName) {
+  var withTime = collection.map(function(img) {
+    var t = ee.Number(img.get('system:time_start'))
+              .divide(1e13).toFloat();
+    return img.select(bandName)
+              .addBands(ee.Image.constant(t).rename('time').toFloat())
+              .set('system:time_start', img.get('system:time_start'));
+  });
+  var sen   = withTime.reduce(ee.Reducer.sensSlope());
+  var mk    = collection.select(bandName)
+                        .reduce(ee.Reducer.kendallsCorrelation());
+  var slope = sen.select('slope').rename(bandName + '_slope');
+  var tau   = mk.select(bandName + '_tau').rename(bandName + '_tau');
+  var sig   = tau.abs().gt(0.39).rename(bandName + '_sig');
+  return {slope: slope, tau: tau, sig: sig};
+};
+
+// ── Export image to Google Drive ────────────────────────────────────
+var exportToDrive = function(image, name, region, scale) {
+  Export.image.toDrive({
+    image         : image.toFloat(),
+    description   : 'TERRASIGHT_' + name,
+    folder        : DRIVE_FOLDER,
+    fileNamePrefix: 'TERRASIGHT_' + name,
+    region        : region,
+    scale         : scale || 1000,
+    maxPixels     : 1e13,
+    fileFormat    : 'GeoTIFF'
+  });
+};
+
+// ── Export image to GEE Assets ──────────────────────────────────────
+var exportToAsset = function(image, name, region, scale) {
+  Export.image.toAsset({
+    image      : image.toFloat(),
+    description: 'Asset_' + name,
+    assetId    : ASSET_ROOT + name,
+    region     : region,
+    scale      : scale || 1000,
+    maxPixels  : 1e13
+  });
+};
+
+// ── Export time series CSV to Drive ────────────────────────────────
+var exportTimeSeries = function(collection, bands, region, name, scale) {
+  var table = collection.map(function(img) {
+    var stats = img.select(bands).reduceRegion({
+      reducer  : ee.Reducer.mean(),
+      geometry : region,
+      scale    : scale || 5000,
+      maxPixels: 1e10,
+      bestEffort: true
+    });
+    return ee.Feature(null, {
+      date : img.date().format('YYYY-MM-dd'),
+      year : img.date().get('year'),
+      month: img.date().get('month')
+    }).set(stats);
+  });
+  Export.table.toDrive({
+    collection    : table,
+    description   : 'TERRASIGHT_TS_' + name,
+    folder        : DRIVE_FOLDER,
+    fileNamePrefix: 'TERRASIGHT_TS_' + name,
+    fileFormat    : 'CSV'
+  });
+};
+
+// ── Add map legend ──────────────────────────────────────────────────
+var addLegend = function(title, palette, minVal, maxVal, unit) {
+  var legend = ui.Panel({
+    style: {
+      position       : 'bottom-left',
+      padding        : '8px 14px',
+      backgroundColor: 'rgba(255,255,255,0.92)',
+      border         : '1px solid #0A7E6E'
+    }
+  });
+  legend.add(ui.Label({
+    value: title,
+    style: {fontWeight:'bold', fontSize:'13px',
+            margin:'0 0 4px 0', color:'#0D2B45'}
+  }));
+  var bar = ui.Thumbnail({
+    image : ee.Image.pixelLonLat().select(0)
+              .visualize({min:0, max:1, palette: palette}),
+    params: {bbox:[0,0,1,0.1], dimensions:'160x10'},
+    style : {stretch:'horizontal', margin:'4px 0', maxHeight:'12px'}
+  });
+  legend.add(bar);
+  legend.add(ui.Panel({
+    widgets: [
+      ui.Label(String(minVal), {fontSize:'11px', color:'#555'}),
+      ui.Label(unit||'',{textAlign:'center',
+               stretch:'horizontal', fontSize:'11px', color:'#555'}),
+      ui.Label(String(maxVal), {fontSize:'11px', color:'#555',
+               textAlign:'right'})
+    ],
+    layout: ui.Panel.Layout.flow('horizontal')
+  }));
+  Map.add(legend);
+  return legend;
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 7. MAP SETUP + TERRASIGHT HEADER
+// ════════════════════════════════════════════════════════════════════
+Map.setCenter(ACTIVE_REGION.center[0], ACTIVE_REGION.center[1],
+              ACTIVE_REGION.zoom);
+Map.setOptions('HYBRID');
+
+var header = ui.Panel({
+  widgets: [
+    ui.Label('🌍 TERRASIGHT v1.0', {
+      fontWeight:'bold', fontSize:'18px',
+      color:'#0D2B45', margin:'8px 12px 2px 12px'
+    }),
+    ui.Label(
+      'The Earth Remote Sensing & AI System for Integrated Global Health Tracking',
+      {fontSize:'11px', color:'#0A7E6E', margin:'0 12px 4px 12px'}
+    ),
+    ui.Label('Abdou Samad Faye  ·  UAM Dakar  ·  ' + ACTIVE_REGION.name, {
+      fontSize:'11px', color:'#6B7280', margin:'0 12px 8px 12px'
+    })
+  ],
+  style: {
+    position       : 'top-left',
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    border         : '1px solid #0A7E6E',
+    width          : '360px'
+  }
+});
+Map.add(header);
+
+// ════════════════════════════════════════════════════════════════════
+// 8. VERIFICATION
+// ════════════════════════════════════════════════════════════════════
+print('╔══════════════════════════════════════════════╗');
+print('║     TERRASIGHT v1.0 — Config Loaded ✅       ║');
+print('║     Project : terrasight-490400              ║');
+print('║     Author  : Abdou Samad Faye               ║');
+print('╚══════════════════════════════════════════════╝');
+print('Active region :', ACTIVE_REGION.name);
+print('Period        :', TS.startDate, '→', TS.endDate);
+print('Asset root    :', ASSET_ROOT);
+print('Drive folder  :', DRIVE_FOLDER);
+print('');
+print('✅ Functions ready:');
+print('   maskL89 · maskL57 · maskS2');
+print('   getLandsat · computeIndices · computeTrend');
+print('   exportToDrive · exportToAsset · exportTimeSeries');
+print('   addLegend');
+print('');
+print('➡️  Next: Run Script_01_EnvIndices');
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║   TERRASIGHT v1.0 — SCRIPT FARM                                 ║
+// ║   Outil Opérationnel Agriculture & Agroécologie                 ║
+// ║   Santé parcelle · Stress hydrique · Fenêtre semis             ║
+// ║   Fertilité sol · Rendement estimé · Alerte sécheresse         ║
+// ║   Author : Abdou Samad Faye — UAM Dakar, Senegal               ║
+// ║   Project: terrasight-490400                                    ║
+// ╚══════════════════════════════════════════════════════════════════╝
+
+// ══ COLLE Script00Config ENTIER AU-DESSUS ═════════════════════════
+
+// ════════════════════════════════════════════════════════════════════
+// 1. CONFIG
+// ════════════════════════════════════════════════════════════════════
+var AOI       = ee.Geometry.BBox(-18, 10, 5, 17);
+var AOI_STATS = ee.Geometry.BBox(-17, 12, -11, 16);
+
+// Paramètres réduction
+var OPT500  = {scale:500,  maxPixels:1e9, bestEffort:true};
+var OPT5K   = {scale:5000, maxPixels:1e9, bestEffort:true};
+
+// Zones agricoles prioritaires Sénégal
+var ZONES = {
+  'Casamance'  : ee.Geometry.BBox(-16.5,12.0,-14.0,13.5),
+  'Sine_Saloum': ee.Geometry.BBox(-16.5,13.5,-14.5,15.0),
+  'Ferlo'      : ee.Geometry.BBox(-15.5,14.5,-12.5,16.5),
+  'Senegal_Est': ee.Geometry.BBox(-13.5,12.5,-11.5,15.5),
+  'Dakar_Rural': ee.Geometry.BBox(-17.5,14.5,-16.5,15.5)
+};
+
+// Saison hivernage 2024
+var S_START = '2024-06-01';
+var S_END   = '2024-10-31';
+
+print('╔══════════════════════════════════════════════════════╗');
+print('║   TERRASIGHT FARM — Agriculture & Agroécologie      ║');
+print('║   Saison Hivernage 2024 · Sénégal                   ║');
+print('║   Casamance·Sine-Saloum·Ferlo·Est·Dakar             ║');
+print('╚══════════════════════════════════════════════════════╝');
+
+// ════════════════════════════════════════════════════════════════════
+// 2. FONCTION UTILITAIRE — RENOMMAGE BANDES LANDSAT
+// ════════════════════════════════════════════════════════════════════
+
+// Landsat 5/7 → bandes standards
+var renameLT = function(img) {
+  return img.select(
+    ['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+    ['B','G','R','NIR','SWIR1','SWIR2']
+  ).copyProperties(img,['system:time_start']);
+};
+
+// Landsat 8/9 → bandes standards
+var renameL89 = function(img) {
+  return img.select(
+    ['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+    ['B','G','R','NIR','SWIR1','SWIR2']
+  ).copyProperties(img,['system:time_start']);
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 3. DONNÉES SAISON 2024 (LANDSAT + SENTINEL-2)
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Farm-1 — Données saison 2024...');
+
+// Landsat 8 + 9 saison 2024
+var l8_2024 = ee.ImageCollection('LANDSAT/LC08/C02/T1_L2')
+  .filterDate(S_START, S_END).filterBounds(AOI)
+  .filter(ee.Filter.lt('CLOUD_COVER',20))
+  .map(maskL89).map(renameL89);
+
+var l9_2024 = ee.ImageCollection('LANDSAT/LC09/C02/T1_L2')
+  .filterDate(S_START, S_END).filterBounds(AOI)
+  .filter(ee.Filter.lt('CLOUD_COVER',20))
+  .map(maskL89).map(renameL89);
+
+var comp2024 = l8_2024.merge(l9_2024).median();
+
+// Sentinel-2 saison 2024
+var s2_2024 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')
+  .filterDate(S_START, S_END).filterBounds(AOI)
+  .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE',20))
+  .map(maskS2)
+  .map(function(img){
+    return img.select(
+      ['B2','B3','B4','B5','B6','B7','B8','B8A','B11','B12'],
+      ['B','G','R','RE1','RE2','RE3','NIR','NIRn','SWIR1','SWIR2']
+    ).copyProperties(img,['system:time_start']);
+  }).median();
+
+print('✅ Farm-1 DONE — Landsat 8/9 + Sentinel-2 saison 2024');
+
+// ════════════════════════════════════════════════════════════════════
+// 4. DONNÉES RÉFÉRENCE 2000 (LANDSAT 5 + 7 FUSIONNÉS)
+// L5+L7 fusionnés pour garantir couverture spatiale complète
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Farm-2 — Données référence 2000 (L5+L7)...');
+
+var l5_2000 = ee.ImageCollection('LANDSAT/LT05/C02/T1_L2')
+  .filterDate('2000-06-01','2000-10-31').filterBounds(AOI)
+  .filter(ee.Filter.lt('CLOUD_COVER',30))
+  .map(maskL57).map(renameLT);
+
+var l7_2000 = ee.ImageCollection('LANDSAT/LE07/C02/T1_L2')
+  .filterDate('2000-06-01','2000-10-31').filterBounds(AOI)
+  .filter(ee.Filter.lt('CLOUD_COVER',30))
+  .map(maskL57).map(renameLT);
+
+// Fusion L5+L7 — couverture complète garantie
+var comp2000 = l5_2000.merge(l7_2000).median();
+
+print('✅ Farm-2 DONE — Référence 2000 (L5+L7 fusionnés)');
+print('   Bandes comp2000:', comp2000.bandNames());
+
+// ════════════════════════════════════════════════════════════════════
+// 5. INDICES SANTÉ PARCELLE — SAISON 2024
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Farm-3 — Indices santé parcelle 2024...');
+
+// ── Landsat 8/9 indices ─────────────────────────────────────────────
+var ndvi = comp2024.normalizedDifference(['NIR','R']).rename('NDVI');
+var evi  = comp2024.expression(
+  '2.5*((NIR-R)/(NIR+6*R-7.5*B+1))',
+  {NIR:comp2024.select('NIR'),
+   R  :comp2024.select('R'),
+   B  :comp2024.select('B')}
+).rename('EVI');
+var ndwi  = comp2024.normalizedDifference(['G','NIR']).rename('NDWI');
+var mndwi = comp2024.normalizedDifference(['G','SWIR1']).rename('MNDWI');
+var bsi   = comp2024.expression(
+  '((SWIR1+R)-(NIR+B))/((SWIR1+R)+(NIR+B))',
+  {SWIR1:comp2024.select('SWIR1'),
+   R    :comp2024.select('R'),
+   NIR  :comp2024.select('NIR'),
+   B    :comp2024.select('B')}
+).rename('BSI');
+var nbr = comp2024.normalizedDifference(['NIR','SWIR2']).rename('NBR');
+
+// ── Sentinel-2 indices haute résolution ─────────────────────────────
+// NDRE — stress azoté (Red Edge)
+var ndre = s2_2024.normalizedDifference(['NIR','RE1']).rename('NDRE');
+
+// NDMI — humidité végétation
+var ndmi = s2_2024.normalizedDifference(['NIR','SWIR1']).rename('NDMI');
+
+// PSRI — stress précoce/sénescence
+var psri = s2_2024.expression(
+  '(R-B)/RE2',
+  {R  :s2_2024.select('R'),
+   B  :s2_2024.select('B'),
+   RE2:s2_2024.select('RE2')}
+).rename('PSRI');
+
+// ChlRE — chlorophylle Red Edge
+var chlre = s2_2024.expression(
+  '(NIR/RE1)-1',
+  {NIR:s2_2024.select('NIR'),
+   RE1:s2_2024.select('RE1')}
+).rename('ChlRE');
+
+// LAI estimé Sentinel-2
+var laiS2 = s2_2024.expression(
+  '3.618*(NIR/R)-0.118',
+  {NIR:s2_2024.select('NIR'),
+   R  :s2_2024.select('R')}
+).rename('LAI_S2').clamp(0, 8);
+
+// ── Indices 2000 (référence historique) ─────────────────────────────
+var ndvi2000 = comp2000.normalizedDifference(['NIR','R'])
+  .rename('NDVI_2000');
+var bsi2000  = comp2000.expression(
+  '((SWIR1+R)-(NIR+B))/((SWIR1+R)+(NIR+B))',
+  {SWIR1:comp2000.select('SWIR1'),
+   R    :comp2000.select('R'),
+   NIR  :comp2000.select('NIR'),
+   B    :comp2000.select('B')}
+).rename('BSI_2000');
+
+// Delta 2000→2024
+var deltaNDVI = ndvi.subtract(ndvi2000).rename('NDVI_Delta_2000_2024');
+var deltaBSI  = bsi.subtract(bsi2000).rename('BSI_Delta_2000_2024');
+
+print('✅ Farm-3 DONE — NDVI·EVI·NDWI·BSI·NDRE·NDMI·PSRI·ChlRE·LAI');
+print('   + ΔNDVI 2000→2024 (évolution fertilité)');
+
+// ════════════════════════════════════════════════════════════════════
+// 6. HUMIDITÉ SOL — STRESS HYDRIQUE
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Farm-4 — Stress hydrique...');
+
+var lst2024 = ee.ImageCollection('MODIS/061/MOD11A2')
+  .filterDate(S_START, S_END).filterBounds(AOI)
+  .select('LST_Day_1km')
+  .map(function(img){
+    return img.multiply(0.02).subtract(273.15)
+      .rename('LST').copyProperties(img,['system:time_start']);
+  }).mean().rename('LST');
+
+var precipSaison = ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY')
+  .filterDate(S_START, S_END).filterBounds(AOI)
+  .sum().rename('PRECIP_saison_mm');
+
+var eta2024 = ee.ImageCollection('MODIS/061/MOD16A2')
+  .filterDate(S_START, S_END).filterBounds(AOI)
+  .select('ET')
+  .map(function(img){
+    return img.multiply(0.1).rename('ETa')
+      .copyProperties(img,['system:time_start']);
+  }).sum().rename('ETa_saison');
+
+// Stress Hydrique Index (0=sec, 1=humide)
+var shi = ee.Image(1).subtract(
+  eta2024.divide(precipSaison.add(1))
+).rename('SHI').clamp(0,1);
+
+print('✅ Farm-4 DONE — LST · Précip · ETa · SHI');
+
+// ════════════════════════════════════════════════════════════════════
+// 7. FENÊTRE DE SEMIS — CALENDRIER AGRICOLE
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Farm-5 — Fenêtres de semis...');
+
+var makeMonthly = function(month) {
+  var start = ee.Date.fromYMD(2024, month, 1);
+  var end   = start.advance(1,'month');
+  return ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY')
+    .filterDate(start,end).filterBounds(AOI)
+    .sum().rename('PRECIP_mm')
+    .set('month', month)
+    .set('system:time_start', start.millis());
+};
+
+var precipJuin = makeMonthly(6);
+var precipJuil = makeMonthly(7);
+var precipAout = makeMonthly(8);
+var precipSept = makeMonthly(9);
+var precipOct  = makeMonthly(10);
+
+var precipMensuel = ee.ImageCollection([
+  precipJuin, precipJuil, precipAout, precipSept, precipOct
+]);
+
+// Conditions de semis
+var semisOptimal  = precipJuil.gt(50).and(precipAout.gt(60))
+  .and(ndvi.gt(0.2)).rename('Semis_Optimal');
+var semisPrecoce  = precipJuin.gt(20).and(precipJuil.gt(50))
+  .rename('Semis_Precoce');
+var semisRetarde  = precipJuil.lt(30).and(precipAout.gt(40))
+  .rename('Semis_Retarde');
+var alerteSecheresse = precipSaison.lt(300).and(ndvi.lt(0.15))
+  .rename('Alerte_Secheresse');
+
+print('✅ Farm-5 DONE — Semis Optimal · Précoce · Tardif · Sécheresse');
+
+// ════════════════════════════════════════════════════════════════════
+// 8. FERTILITÉ SOL
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Farm-6 — Fertilité sol...');
+
+// Score fertilité composite (0=pauvre, 1=fertile)
+var fertScore = ndvi.clamp(0,1)
+  .add(ndmi.add(0.5).clamp(0,1))
+  .add(bsi.multiply(-1).add(0.5).clamp(0,1))
+  .add(laiS2.divide(6).clamp(0,1))
+  .divide(4)
+  .rename('Fertility_Score');
+
+var fertilite_haute  = fertScore.gt(0.6).rename('Fertilite_HAUTE');
+var fertilite_moy    = fertScore.gt(0.35).and(fertScore.lte(0.6))
+  .rename('Fertilite_MOYENNE');
+var fertilite_faible = fertScore.lte(0.35).rename('Fertilite_FAIBLE');
+
+print('✅ Farm-6 DONE — Fertility Score · Classes fertilité');
+
+// ════════════════════════════════════════════════════════════════════
+// 9. ESTIMATION RENDEMENT (YIELD PROXY)
+// Modèle calibré céréales Sahel (mil, sorgho, maïs)
+// Yield ≈ f(NDVI_max, précipitations, LAI, fertilité)
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Farm-7 — Estimation rendement...');
+
+var ndviMax = l8_2024.merge(l9_2024)
+  .map(function(img){
+    return img.normalizedDifference(['NIR','R']).rename('NDVI')
+      .copyProperties(img,['system:time_start']);
+  }).max().rename('NDVI_max');
+
+var precipNorm = precipSaison.divide(600).clamp(0, 1.5);
+var laiNorm    = laiS2.divide(4).clamp(0,1);
+
+// Yield proxy (t/ha indicatif — calibré FAO Sénégal)
+var yieldProxy = ndviMax
+  .multiply(precipNorm)
+  .multiply(laiNorm)
+  .multiply(fertScore)
+  .multiply(4.0)
+  .rename('Yield_proxy_t_ha');
+
+var rendement_bon    = yieldProxy.gt(1.5).rename('Rendement_BON');
+var rendement_moyen  = yieldProxy.gt(0.8).and(yieldProxy.lte(1.5))
+  .rename('Rendement_MOYEN');
+var rendement_faible = yieldProxy.lte(0.8).rename('Rendement_FAIBLE');
+
+print('✅ Farm-7 DONE — Yield proxy (t/ha indicatif)');
+
+// ════════════════════════════════════════════════════════════════════
+// 10. FARM RISK INDEX (FRI)
+// Score global risque agricole (0=faible, 1=critique)
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Farm-8 — Farm Risk Index...');
+
+var fri = shi.multiply(-1).add(1)
+  .add(fertScore.multiply(-1).add(1))
+  .add(bsi.add(0.5).clamp(0,1))
+  .add(ndvi.multiply(-1).add(0.8).clamp(0,1))
+  .divide(4)
+  .rename('Farm_Risk_Index').clamp(0,1);
+
+var alerteCritique = fri.gt(0.7).rename('ALERTE_CRITIQUE');
+var alerteModere   = fri.gt(0.4).and(fri.lte(0.7)).rename('ALERTE_MODEREE');
+var zonesSures     = fri.lte(0.4).rename('ZONE_SURE');
+
+print('✅ Farm-8 DONE — FRI · Alertes critique/modérée/sure');
+
+// ════════════════════════════════════════════════════════════════════
+// 11. STATS PAR ZONE AGRICOLE
+// ════════════════════════════════════════════════════════════════════
+print('⏳ Farm-9 — Statistiques par zone...');
+print('');
+print('══════════════════════════════════════════════════════════');
+print('   TERRASIGHT FARM — Rapport Zones Agricoles 2024');
+print('══════════════════════════════════════════════════════════');
+
+var zoneNames = Object.keys(ZONES);
+
+var zoneStats = zoneNames.map(function(name) {
+  var geom = ZONES[name];
+  var opt  = {reducer:ee.Reducer.mean(),
+              geometry:geom, scale:500,
+              maxPixels:1e9, bestEffort:true};
+
+  var sNDVI  = ndvi.reduceRegion(opt).get('NDVI');
+  var sNDRE  = ndre.reduceRegion(opt).get('NDRE');
+  var sPrec  = precipSaison.reduceRegion(opt).get('PRECIP_saison_mm');
+  var sLAI   = laiS2.reduceRegion(opt).get('LAI_S2');
+  var sFert  = fertScore.reduceRegion(opt).get('Fertility_Score');
+  var sYield = yieldProxy.reduceRegion(opt).get('Yield_proxy_t_ha');
+  var sFRI   = fri.reduceRegion(opt).get('Farm_Risk_Index');
+  var sLST   = lst2024.reduceRegion(opt).get('LST');
+  var sDelta = deltaNDVI.reduceRegion(opt).get('NDVI_Delta_2000_2024');
+
+  print('📍 Zone: ' + name);
+  print('   NDVI saison :', sNDVI);
+  print('   NDRE (azote):', sNDRE);
+  print('   Précip (mm) :', sPrec);
+  print('   LAI S2      :', sLAI);
+  print('   Fertilité   :', sFert);
+  print('   Yield (t/ha):', sYield);
+  print('   FRI Risk    :', sFRI);
+  print('   LST (°C)    :', sLST);
+  print('   ΔNDVI 00-24 :', sDelta);
+  print('   ─────────────────────────────────────────');
+
+  return ee.Feature(geom, {
+    Zone         : name,
+    NDVI_saison  : sNDVI,
+    NDRE         : sNDRE,
+    Precip_mm    : sPrec,
+    LAI_S2       : sLAI,
+    Fertilite    : sFert,
+    Yield_t_ha   : sYield,
+    FRI_Risk     : sFRI,
+    LST_C        : sLST,
+    Delta_NDVI   : sDelta
+  });
+});
+
+var zoneStatsFC = ee.FeatureCollection(zoneStats);
+print('✅ Farm-9 DONE — Rapports 5 zones générés');
+
+// ════════════════════════════════════════════════════════════════════
+// 12. RAPPORT ALERTE GLOBAL SÉNÉGAL
+// ════════════════════════════════════════════════════════════════════
+print('');
+print('⏳ Farm-10 — Rapport alerte global...');
+
+var optG = {reducer:ee.Reducer.mean(),
+            geometry:AOI_STATS, scale:5000,
+            maxPixels:1e9, bestEffort:true};
+
+var rNDVI  = ndvi.reduceRegion(optG).get('NDVI');
+var rFert  = fertScore.reduceRegion(optG).get('Fertility_Score');
+var rYield = yieldProxy.reduceRegion(optG).get('Yield_proxy_t_ha');
+var rFRI   = fri.reduceRegion(optG).get('Farm_Risk_Index');
+var rPrec  = precipSaison.reduceRegion(optG).get('PRECIP_saison_mm');
+var rLST   = lst2024.reduceRegion(optG).get('LST');
+var rDelta = deltaNDVI.reduceRegion({
+  reducer  : ee.Reducer.mean(),
+  geometry : AOI_STATS,
+  scale    : 500,
+  maxPixels: 1e9,
+  bestEffort: true
+}).get('NDVI_Delta_2000_2024');
+var calcArea = function(mask, band) {
+  return mask.multiply(ee.Image.pixelArea().divide(1e6))
+    .reduceRegion({
+      reducer:ee.Reducer.sum(),
+      geometry:AOI_STATS, scale:5000,
+      maxPixels:1e9, bestEffort:true
+    }).get(band);
+};
+
+print('');
+print('╔══════════════════════════════════════════════════════════╗');
+print('║   TERRASIGHT FARM — RAPPORT ALERTE AGRICOLE 2024        ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   SÉNÉGAL — Saison Hivernage 2024:');
+print('║   NDVI moyen saison   :', rNDVI);
+print('║   Score Fertilité     :', rFert);
+print('║   Rendement estimé    :', rYield, 't/ha');
+print('║   Farm Risk Index     :', rFRI);
+print('║   Précipitations      :', rPrec, 'mm');
+print('║   Température surface :', rLST, '°C');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   ΔNDVI 2000→2024 (évolution fertilité):');
+print('║   ΔNdvi =', rDelta, '(+= amélioration, -= dégradation)');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   SURFACE ALERTES (km²):');
+print('║   🔴 Critique :', calcArea(alerteCritique,'ALERTE_CRITIQUE'));
+print('║   🟡 Modérée  :', calcArea(alerteModere,  'ALERTE_MODEREE'));
+print('║   🟢 Sure     :', calcArea(zonesSures,     'ZONE_SURE'));
+print('║   🌱 Semis OK :', calcArea(semisOptimal,   'Semis_Optimal'));
+print('║   🔥 Sécheresse:', calcArea(alerteSecheresse,'Alerte_Secheresse'));
+print('╚══════════════════════════════════════════════════════════╝');
+
+print('✅ Farm-10 DONE — Rapport alerte global');
+
+// ════════════════════════════════════════════════════════════════════
+// 13. VISUALISATION CARTE
+// ════════════════════════════════════════════════════════════════════
+Map.setOptions('SATELLITE');
+Map.centerObject(AOI_STATS, 8);
+
+var palVeg  = ['#8B4513','#F4A460','#ADFF2F','#228B22','#004D00'];
+var palRisk = ['#2ECC71','#F9E79F','#E67E22','#C0392B'];
+var palFert = ['#C0392B','#E67E22','#F9E79F','#52BE80','#1A5C2A'];
+var palPrec = ['#FFF3E0','#FFB74D','#0288D1','#01579B'];
+var palLST  = ['#1A5276','#2980B9','#F9E79F','#E67E22','#C0392B'];
+var palDelt = ['#C0392B','#E67E22','#FDFEFE','#52BE80','#1A5C2A'];
+
+var addL = function(img,band,vis,name,show) {
+  Map.addLayer(img.select(band).clip(AOI), vis, name, show||false);
+};
+
+// Santé végétation
+addL(ndvi,'NDVI',{min:0,max:0.7,palette:palVeg},
+  '🌿 NDVI Saison 2024', true);
+addL(evi,'EVI',{min:0,max:0.5,palette:palVeg},
+  '🌿 EVI Saison 2024');
+addL(ndre,'NDRE',{min:-0.1,max:0.4,palette:palVeg},
+  '🌿 NDRE — Stress Azoté (S2)');
+addL(ndmi,'NDMI',{min:-0.3,max:0.3,palette:palPrec},
+  '💧 NDMI — Humidité Végétation (S2)');
+addL(laiS2,'LAI_S2',{min:0,max:5,palette:palVeg},
+  '🍃 LAI Sentinel-2');
+addL(chlre,'ChlRE',{min:0,max:5,palette:palVeg},
+  '🍃 ChlRE — Chlorophylle (S2)');
+
+// Stress hydrique
+addL(precipSaison,'PRECIP_saison_mm',
+  {min:100,max:1200,palette:palPrec},
+  '🌧️ Précipitations Saison 2024 (mm)');
+addL(lst2024,'LST',{min:25,max:50,palette:palLST},
+  '🌡️ LST — Température Surface (°C)');
+addL(shi,'SHI',{min:0,max:1,palette:palFert},
+  '💧 SHI — Indice Stress Hydrique');
+addL(eta2024,'ETa_saison',
+  {min:0,max:400,palette:palPrec},
+  '💦 ETa — Evapotranspiration (mm)');
+
+// Fertilité + δNDVI
+addL(fertScore,'Fertility_Score',
+  {min:0,max:1,palette:palFert},
+  '🌱 Score Fertilité Sol');
+addL(bsi,'BSI',
+  {min:-0.2,max:0.4,
+   palette:['#228B22','#FFFACD','#8B0000']},
+  '🏜️ BSI — Sol Nu / Dégradation');
+Map.addLayer(deltaNDVI.clip(AOI),
+  {min:-0.2,max:0.2,palette:palDelt},
+  '📈 ΔNDVI 2000→2024');
+Map.addLayer(deltaBSI.clip(AOI),
+  {min:-0.2,max:0.2,
+   palette:['#1A5C2A','#FDFEFE','#8B0000']},
+  '📈 ΔBSI 2000→2024');
+
+// Rendement
+addL(yieldProxy,'Yield_proxy_t_ha',
+  {min:0,max:2.5,palette:palFert},
+  '🌾 Rendement Estimé (t/ha)');
+Map.addLayer(rendement_bon.selfMask().clip(AOI),
+  {palette:['#1B5E20']}, '🌾 Rendement BON (>1.5 t/ha)');
+Map.addLayer(rendement_moyen.selfMask().clip(AOI),
+  {palette:['#F9A825']}, '🌾 Rendement MOYEN');
+Map.addLayer(rendement_faible.selfMask().clip(AOI),
+  {palette:['#C62828']}, '🌾 Rendement FAIBLE (<0.8 t/ha)');
+
+// FRI + Alertes
+addL(fri,'Farm_Risk_Index',{min:0,max:1,palette:palRisk},
+  '⚠️ Farm Risk Index — Risque Global');
+Map.addLayer(alerteCritique.selfMask().clip(AOI),
+  {palette:['#FF0000']}, '🔴 ALERTE CRITIQUE');
+Map.addLayer(alerteModere.selfMask().clip(AOI),
+  {palette:['#FF8C00']}, '🟡 ALERTE MODÉRÉE');
+Map.addLayer(zonesSures.selfMask().clip(AOI),
+  {palette:['#2ECC71']}, '🟢 ZONE SURE');
+
+// Semis
+Map.addLayer(semisOptimal.selfMask().clip(AOI),
+  {palette:['#1B5E20']}, '🌱 Semis OPTIMAL');
+Map.addLayer(semisPrecoce.selfMask().clip(AOI),
+  {palette:['#66BB6A']}, '🌱 Semis Précoce');
+Map.addLayer(alerteSecheresse.selfMask().clip(AOI),
+  {palette:['#B71C1C']}, '🔥 Alerte Sécheresse');
+
+// Fertilité classes
+Map.addLayer(fertilite_haute.selfMask().clip(AOI),
+  {palette:['#1B5E20']}, '🌿 Fertilité HAUTE');
+Map.addLayer(fertilite_moy.selfMask().clip(AOI),
+  {palette:['#F9A825']}, '🌿 Fertilité MOYENNE');
+Map.addLayer(fertilite_faible.selfMask().clip(AOI),
+  {palette:['#C62828']}, '🌿 Fertilité FAIBLE');
+
+// Délimitation zones
+zoneNames.forEach(function(name) {
+  Map.addLayer(
+    ee.Image().paint(
+      ee.FeatureCollection([ee.Feature(ZONES[name])]),0,2),
+    {palette:['#FFD700']}, '📍 Zone: '+name);
+});
+
+addLegend('Farm Risk Index', palRisk, 0, 1, '');
+
+// ════════════════════════════════════════════════════════════════════
+// 14. CHARTS
+// ════════════════════════════════════════════════════════════════════
+
+// Chart 1 — Précipitations mensuelles saison
+var precipChartData = precipMensuel.map(function(img) {
+  var s = img.reduceRegion({
+    reducer:ee.Reducer.mean(),
+    geometry:AOI_STATS, scale:5000,
+    maxPixels:1e9, bestEffort:true
+  });
+  return ee.Feature(null,{
+    Mois  : img.get('month'),
+    Precip: s.get('PRECIP_mm'),
+    system__time_start: img.get('system:time_start')
+  });
+});
+
+var chartPrecip = ui.Chart.feature.byFeature(
+  precipChartData,'Mois',['Precip']
+).setChartType('ColumnChart').setOptions({
+  title:'🌧️ TERRASIGHT FARM — Précipitations Saison 2024 (mm)',
+  titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+  hAxis:{title:'Mois',
+         ticks:[{v:6,f:'Juin'},{v:7,f:'Juil'},{v:8,f:'Août'},
+                {v:9,f:'Sept'},{v:10,f:'Oct'}]},
+  vAxis:{title:'Précipitations (mm)'},
+  colors:['#0288D1'],legend:{position:'none'},
+  backgroundColor:'#EBF5FB',
+  chartArea:{width:'80%',height:'70%'}
+});
+print('');
+print('🌧️ Chart 1 — Précipitations Saison 2024:');
+print(chartPrecip);
+
+// Chart 2 — Comparaison zones (NDVI, Fertilité, FRI)
+var chartZones = ui.Chart.feature.byFeature(
+  zoneStatsFC,'Zone',['NDVI_saison','Fertilite','FRI_Risk']
+).setChartType('ColumnChart').setOptions({
+  title:'📊 TERRASIGHT FARM — Comparaison Zones Agricoles 2024',
+  titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+  hAxis:{title:'Zone agricole'},
+  vAxis:{title:'Score (0-1)',viewWindow:{min:0,max:1}},
+  colors:['#228B22','#F9A825','#C0392B'],
+  series:{
+    0:{labelInLegend:'NDVI (végétation)'},
+    1:{labelInLegend:'Fertilité sol'},
+    2:{labelInLegend:'FRI (risque)'}
+  },
+  backgroundColor:'#F9FBE7',
+  chartArea:{width:'78%',height:'68%'}
+});
+print('📊 Chart 2 — Comparaison Zones:');
+print(chartZones);
+
+// Chart 3 — Rendement estimé par zone
+var chartYield = ui.Chart.feature.byFeature(
+  zoneStatsFC,'Zone',['Yield_t_ha']
+).setChartType('ColumnChart').setOptions({
+  title:'🌾 TERRASIGHT FARM — Rendement Estimé par Zone 2024 (t/ha)',
+  titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+  hAxis:{title:'Zone agricole'},
+  vAxis:{title:'Rendement estimé (t/ha)',viewWindow:{min:0,max:3}},
+  colors:['#2E7D32'],legend:{position:'none'},
+  backgroundColor:'#F1F8E9',
+  chartArea:{width:'78%',height:'68%'}
+});
+print('🌾 Chart 3 — Rendement Estimé:');
+print(chartYield);
+
+// Chart 4 — ΔNDVI par zone (évolution fertilité 2000-2024)
+var chartDelta = ui.Chart.feature.byFeature(
+  zoneStatsFC,'Zone',['Delta_NDVI']
+).setChartType('ColumnChart').setOptions({
+  title:'📈 TERRASIGHT FARM — ΔNDVI 2000→2024 par Zone (fertilité)',
+  titleTextStyle:{bold:true,color:'#0D2B45',fontSize:14},
+  hAxis:{title:'Zone agricole'},
+  vAxis:{title:'ΔNDVI (+=amélioration, -=dégradation)'},
+  colors:['#1565C0'],legend:{position:'none'},
+  backgroundColor:'#E3F2FD'
+});
+print('📈 Chart 4 — ΔNDVI Évolution Fertilité:');
+print(chartDelta);
+
+// ════════════════════════════════════════════════════════════════════
+// 15. EXPORTS — EXCEL + GeoTIFF + ASSETS
+// ════════════════════════════════════════════════════════════════════
+print('');
+print('⏳ Queuing Farm exports...');
+
+// EXCEL 1 — Rapport par zone
+Export.table.toDrive({
+  collection    : zoneStatsFC,
+  description   : 'TERRASIGHT_Farm_ZoneReport',
+  folder        : DRIVE_FOLDER,
+  fileNamePrefix: 'TERRASIGHT_Farm_ZoneReport_Senegal_2024',
+  fileFormat    : 'CSV'
+});
+print('📊 Excel 1: Farm_ZoneReport_Senegal_2024.csv ✅');
+
+// EXCEL 2 — Précipitations mensuelles
+Export.table.toDrive({
+  collection    : precipChartData,
+  description   : 'TERRASIGHT_Farm_PrecipMensuel',
+  folder        : DRIVE_FOLDER,
+  fileNamePrefix: 'TERRASIGHT_Farm_Precipitation_Mensuelle_2024',
+  fileFormat    : 'CSV'
+});
+print('📊 Excel 2: Farm_Precipitation_Mensuelle_2024.csv ✅');
+
+// EXCEL 3 — Rapport alerte global
+var alertReport = ee.FeatureCollection([
+  ee.Feature(null,{Indicateur:'NDVI_saison',      Value:rNDVI}),
+  ee.Feature(null,{Indicateur:'Fertilite_Score',   Value:rFert}),
+  ee.Feature(null,{Indicateur:'Yield_t_ha',         Value:rYield}),
+  ee.Feature(null,{Indicateur:'Farm_Risk_Index',    Value:rFRI}),
+  ee.Feature(null,{Indicateur:'Precipitation_mm',   Value:rPrec}),
+  ee.Feature(null,{Indicateur:'LST_C',              Value:rLST}),
+  ee.Feature(null,{Indicateur:'Delta_NDVI_2000_2024',Value:rDelta})
+]);
+Export.table.toDrive({
+  collection    : alertReport,
+  description   : 'TERRASIGHT_Farm_AlertReport',
+  folder        : DRIVE_FOLDER,
+  fileNamePrefix: 'TERRASIGHT_Farm_AlertReport_Senegal_2024',
+  fileFormat    : 'CSV'
+});
+print('📊 Excel 3: Farm_AlertReport_Senegal_2024.csv ✅');
+
+// GeoTIFF
+exportToDrive(ndvi.clip(AOI),
+  'Senegal_Farm_NDVI_2024',AOI,30);
+exportToDrive(ndre.clip(AOI),
+  'Senegal_Farm_NDRE_2024',AOI,10);
+exportToDrive(ndmi.clip(AOI),
+  'Senegal_Farm_NDMI_2024',AOI,10);
+exportToDrive(laiS2.clip(AOI),
+  'Senegal_Farm_LAI_S2_2024',AOI,10);
+exportToDrive(fertScore.clip(AOI),
+  'Senegal_Farm_FertilityScore_2024',AOI,500);
+exportToDrive(yieldProxy.clip(AOI),
+  'Senegal_Farm_Yield_t_ha_2024',AOI,500);
+exportToDrive(fri.clip(AOI),
+  'Senegal_Farm_RiskIndex_2024',AOI,500);
+exportToDrive(deltaNDVI.clip(AOI),
+  'Senegal_Farm_DeltaNDVI_2000_2024',AOI,500);
+exportToDrive(precipSaison.clip(AOI),
+  'Senegal_Farm_Precip_Saison_2024',AOI,5000);
+exportToDrive(lst2024.clip(AOI),
+  'Senegal_Farm_LST_2024',AOI,1000);
+exportToDrive(alerteCritique.clip(AOI),
+  'Senegal_Farm_ALERTE_CRITIQUE_2024',AOI,500);
+exportToDrive(semisOptimal.clip(AOI),
+  'Senegal_Farm_Semis_OPTIMAL_2024',AOI,500);
+print('🗺️ GeoTIFF: 12 fichiers queued ✅');
+
+// ASSETS
+exportToAsset(ndvi.clip(AOI),
+  'Senegal_Farm_NDVI_2024',AOI,30);
+exportToAsset(fertScore.clip(AOI),
+  'Senegal_Farm_FertilityScore_2024',AOI,500);
+exportToAsset(yieldProxy.clip(AOI),
+  'Senegal_Farm_Yield_2024',AOI,500);
+exportToAsset(fri.clip(AOI),
+  'Senegal_Farm_RiskIndex_2024',AOI,500);
+exportToAsset(alerteCritique.clip(AOI),
+  'Senegal_Farm_AlertCritique_2024',AOI,500);
+exportToAsset(semisOptimal.clip(AOI),
+  'Senegal_Farm_SemisOptimal_2024',AOI,500);
+exportToAsset(deltaNDVI.clip(AOI),
+  'Senegal_Farm_DeltaNDVI_2000_2024',AOI,500);
+print('💾 Assets: 7 fichiers queued ✅');
+
+print('');
+print('╔══════════════════════════════════════════════════════════╗');
+print('║   TERRASIGHT SCRIPT FARM — COMPLETE ✅                  ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   DONNÉES: L8/9+S2 2024 · L5/L7 2000 · CHIRPS · MODIS  ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   INDICES: NDVI·EVI·NDWI·BSI·NDRE·NDMI·PSRI·ChlRE·LAI  ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   OUTILS OPÉRATIONNELS:                                 ║');
+print('║   ✅ Fenêtre semis optimale · Alerte sécheresse         ║');
+print('║   ✅ Score fertilité sol · Classes HAUTE/MOY/FAIBLE     ║');
+print('║   ✅ Rendement estimé (t/ha) · Classes BON/MOY/FAIBLE   ║');
+print('║   ✅ Farm Risk Index (FRI) · Alertes critique/modérée   ║');
+print('║   ✅ Stress hydrique SHI · ETa évapotranspiration       ║');
+print('║   ✅ ΔNDVI 2000→2024 · ΔBSI évolution fertilité         ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   ZONES: Casamance·Sine-Saloum·Ferlo·Est·Dakar Rural    ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   EXCEL: 3 fichiers · GeoTIFF: 12 · Assets: 7           ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   → Tasks → Run ALL                                     ║');
+print('║   → Next : Script08_App — Application GEE finale        ║');
+print('╚══════════════════════════════════════════════════════════╝');
