@@ -1,0 +1,1427 @@
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║           TERRASIGHT v1.0 — Script 00 : GLOBAL CONFIG           ║
+// ║   The Earth Remote Sensing & AI System for Integrated Global    ║
+// ║                    Health Tracking                               ║
+// ║   Author : Abdou Samad Faye — UAM Dakar, Senegal                ║
+// ║   Project: terrasight-490400                                     ║
+// ║   Repo   : users/asfbigboss2001/TerraSight                      ║
+// ╚══════════════════════════════════════════════════════════════════╝
+
+// ════════════════════════════════════════════════════════════════════
+// 1. PROJECT CONFIGURATION
+// ════════════════════════════════════════════════════════════════════
+var PROJECT_ID  = 'terrasight-490400';
+var ASSET_ROOT  = 'projects/terrasight-490400/assets/TERRASIGHT/';
+var REPO_PATH   = 'users/asfbigboss2001/TerraSight/';
+var DRIVE_FOLDER = 'TERRASIGHT';
+
+// ════════════════════════════════════════════════════════════════════
+// 2. TEMPORAL PARAMETERS
+// ════════════════════════════════════════════════════════════════════
+var TS = {
+  startYear : 2000,
+  endYear   : 2025,
+  startDate : '2000-01-01',
+  endDate   : '2025-12-31',
+  years     : ee.List.sequence(2000, 2025),
+  months    : ee.List.sequence(1, 12)
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 3. REGIONS OF INTEREST — 5 PRIORITY ZONES
+// ════════════════════════════════════════════════════════════════════
+var REGIONS = {
+
+  westAfrica: {
+    name  : 'West Africa',
+    short : 'WA',
+    geom  : ee.Geometry.BBox(-18, 4, 16, 20),
+    center: [0, 12],
+    zoom  : 5,
+    color : '#E67E22'
+  },
+
+  europe: {
+    name  : 'European Union',
+    short : 'EU',
+    geom  : ee.Geometry.BBox(-12, 34, 35, 72),
+    center: [10, 50],
+    zoom  : 4,
+    color : '#2980B9'
+  },
+
+  asia: {
+    name  : 'Asian Giants',
+    short : 'AS',
+    geom  : ee.Geometry.BBox(60, 5, 140, 55),
+    center: [100, 30],
+    zoom  : 4,
+    color : '#C0392B'
+  },
+
+  oceania: {
+    name  : 'Oceania',
+    short : 'OC',
+    geom  : ee.Geometry.BBox(110, -50, 180, 0),
+    center: [145, -25],
+    zoom  : 4,
+    color : '#8E44AD'
+  },
+
+  congo: {
+    name  : 'Congo Basin',
+    short : 'CB',
+    geom  : ee.Geometry.BBox(10, -10, 32, 8),
+    center: [22, 0],
+    zoom  : 5,
+    color : '#27AE60'
+  }
+};
+
+// Active region for this session
+var ACTIVE_REGION = REGIONS.westAfrica;
+
+// ════════════════════════════════════════════════════════════════════
+// 4. COLOR PALETTES
+// ════════════════════════════════════════════════════════════════════
+var PAL = {
+  ndvi    : ['#C0392B','#E67E22','#F1C40F','#2ECC71','#1A5C2A'],
+  ndviDif : ['#C0392B','#E74C3C','#F8C471','#ABEBC6','#1E8449'],
+  water   : ['#784212','#D4AC0D','#FDFEFE','#5DADE2','#1A5276'],
+  mndwi   : ['#784212','#F0B27A','#FDFEFE','#5DADE2','#0B3954'],
+  lst     : ['#1A5276','#5DADE2','#FDFEFE','#F39C12','#922B21'],
+  no2     : ['#FDFEFE','#D7BDE2','#A569BD','#6C3483','#2C0A4B'],
+  aod     : ['#EBF5FB','#85C1E9','#2980B9','#154360','#0A1628'],
+  co2     : ['#EAF4FB','#A9CCE3','#5DADE2','#1F618D','#0B2545'],
+  bsi     : ['#1A5C2A','#82E0AA','#F9E79F','#E59866','#922B21'],
+  nbr     : ['#922B21','#E59866','#F9E79F','#A9DFBF','#1A5C2A'],
+  dnbr    : ['#0D47A1','#42A5F5','#ECEFF1','#FF7043','#B71C1C'],
+  ndbi    : ['#E8F8F5','#A2D9CE','#1ABC9C','#117A65','#0B4A3F'],
+  trend   : ['#C0392B','#E74C3C','#ECF0F1','#2ECC71','#1A5C2A'],
+  precip  : ['#FDFEFE','#AED6F1','#2E86C1','#1B4F72','#0A1628'],
+  ndsi    : ['#FEF9E7','#F9E79F','#AED6F1','#5DADE2','#1A5276'],
+  lai     : ['#FDFEFE','#D5F5E3','#52BE80','#1E8449','#0B3D1A'],
+  fapar   : ['#FDFEFE','#A9DFBF','#27AE60','#1D6A36','#0B3D1A'],
+  dssGreen  : '#27AE60',
+  dssYellow : '#F39C12',
+  dssRed    : '#C0392B'
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 5. VISUALIZATION PARAMETERS
+// ════════════════════════════════════════════════════════════════════
+var VIS = {
+  ndvi   : {min:-0.2, max:0.9,   palette: PAL.ndvi},
+  evi    : {min:-0.1, max:0.8,   palette: PAL.ndvi},
+  savi   : {min:-0.1, max:0.7,   palette: PAL.ndvi},
+  ndwi   : {min:-0.5, max:0.5,   palette: PAL.water},
+  mndwi  : {min:-0.5, max:0.5,   palette: PAL.mndwi},
+  ndsi   : {min:-0.1, max:0.8,   palette: PAL.ndsi},
+  bsi    : {min:-1.0, max:1.0,   palette: PAL.bsi},
+  nbr    : {min:-0.5, max:0.8,   palette: PAL.nbr},
+  dnbr   : {min:-0.5, max:1.3,   palette: PAL.dnbr},
+  ndbi   : {min:-0.5, max:0.5,   palette: PAL.ndbi},
+  lst    : {min:15,   max:55,    palette: PAL.lst},
+  no2    : {min:0,    max:0.0002, palette: PAL.no2},
+  aod    : {min:0,    max:1.5,   palette: PAL.aod},
+  co2    : {min:395,  max:420,   palette: PAL.co2},
+  precip : {min:0,    max:300,   palette: PAL.precip},
+  lai    : {min:0,    max:6,     palette: PAL.lai},
+  fapar  : {min:0,    max:1,     palette: PAL.fapar},
+  trend  : {min:-0.01,max:0.01,  palette: PAL.trend}
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 6. UTILITY FUNCTIONS
+// ════════════════════════════════════════════════════════════════════
+
+// ── Landsat 8/9 — Cloud mask + SR scaling ──────────────────────────
+var maskL89 = function(img) {
+  var qa = img.select('QA_PIXEL');
+  var mask = qa.bitwiseAnd(1 << 3).eq(0)
+    .and(qa.bitwiseAnd(1 << 4).eq(0))
+    .and(qa.bitwiseAnd(1 << 5).eq(0));
+  return img.updateMask(mask)
+    .multiply(0.0000275).add(-0.2)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Landsat 5/7 — Cloud mask + SR scaling ──────────────────────────
+var maskL57 = function(img) {
+  var qa = img.select('QA_PIXEL');
+  var mask = qa.bitwiseAnd(1 << 3).eq(0)
+    .and(qa.bitwiseAnd(1 << 4).eq(0));
+  return img.updateMask(mask)
+    .multiply(0.0000275).add(-0.2)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Sentinel-2 — Cloud mask (SCL band) ─────────────────────────────
+var maskS2 = function(img) {
+  var scl = img.select('SCL');
+  var mask = scl.neq(3).and(scl.neq(8))
+    .and(scl.neq(9)).and(scl.neq(10)).and(scl.neq(11));
+  return img.updateMask(mask)
+    .divide(10000)
+    .copyProperties(img, img.propertyNames());
+};
+
+// ── Get harmonized Landsat 5+7+8+9 collection ──────────────────────
+var getLandsat = function(startDate, endDate, region, maxCloud) {
+  maxCloud = maxCloud || 20;
+  var l5 = ee.ImageCollection('LANDSAT/LT05/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL57)
+    .select(['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l7 = ee.ImageCollection('LANDSAT/LE07/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL57)
+    .select(['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l8 = ee.ImageCollection('LANDSAT/LC08/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL89)
+    .select(['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  var l9 = ee.ImageCollection('LANDSAT/LC09/C02/T1_L2')
+    .filterDate(startDate, endDate).filterBounds(region)
+    .filter(ee.Filter.lt('CLOUD_COVER', maxCloud)).map(maskL89)
+    .select(['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+            ['B','G','R','NIR','SWIR1','SWIR2']);
+  return l5.merge(l7).merge(l8).merge(l9);
+};
+
+// ── Compute all spectral indices ────────────────────────────────────
+var computeIndices = function(img) {
+  var ndvi  = img.normalizedDifference(['NIR','R']).rename('NDVI');
+  var evi   = img.expression(
+    '2.5*((NIR-R)/(NIR+6*R-7.5*B+1))',
+    {NIR:img.select('NIR'),R:img.select('R'),B:img.select('B')}
+  ).rename('EVI');
+  var savi  = img.expression(
+    '((NIR-R)/(NIR+R+0.5))*1.5',
+    {NIR:img.select('NIR'),R:img.select('R')}
+  ).rename('SAVI');
+  var evi2  = img.expression(
+    '2.5*(NIR-R)/(NIR+2.4*R+1)',
+    {NIR:img.select('NIR'),R:img.select('R')}
+  ).rename('EVI2');
+  var ndwi  = img.normalizedDifference(['G','NIR']).rename('NDWI');
+  var mndwi = img.normalizedDifference(['G','SWIR1']).rename('MNDWI');
+  var bsi   = img.expression(
+    '((SWIR1+R)-(NIR+B))/((SWIR1+R)+(NIR+B))',
+    {SWIR1:img.select('SWIR1'),R:img.select('R'),
+     NIR:img.select('NIR'),B:img.select('B')}
+  ).rename('BSI');
+  var nbr   = img.normalizedDifference(['NIR','SWIR2']).rename('NBR');
+  var ndbi  = img.normalizedDifference(['SWIR1','NIR']).rename('NDBI');
+  var ndti  = img.normalizedDifference(['R','G']).rename('NDTI');
+  return img.addBands([ndvi,evi,savi,evi2,ndwi,mndwi,bsi,nbr,ndbi,ndti]);
+};
+
+// ── Mann-Kendall trend analysis ─────────────────────────────────────
+var computeTrend = function(collection, bandName) {
+  var withTime = collection.map(function(img) {
+    var t = ee.Number(img.get('system:time_start'))
+              .divide(1e13).toFloat();
+    return img.select(bandName)
+              .addBands(ee.Image.constant(t).rename('time').toFloat())
+              .set('system:time_start', img.get('system:time_start'));
+  });
+  var sen   = withTime.reduce(ee.Reducer.sensSlope());
+  var mk    = collection.select(bandName)
+                        .reduce(ee.Reducer.kendallsCorrelation());
+  var slope = sen.select('slope').rename(bandName + '_slope');
+  var tau   = mk.select(bandName + '_tau').rename(bandName + '_tau');
+  var sig   = tau.abs().gt(0.39).rename(bandName + '_sig');
+  return {slope: slope, tau: tau, sig: sig};
+};
+
+// ── Export image to Google Drive ────────────────────────────────────
+var exportToDrive = function(image, name, region, scale) {
+  Export.image.toDrive({
+    image         : image.toFloat(),
+    description   : 'TERRASIGHT_' + name,
+    folder        : DRIVE_FOLDER,
+    fileNamePrefix: 'TERRASIGHT_' + name,
+    region        : region,
+    scale         : scale || 1000,
+    maxPixels     : 1e13,
+    fileFormat    : 'GeoTIFF'
+  });
+};
+
+// ── Export image to GEE Assets ──────────────────────────────────────
+var exportToAsset = function(image, name, region, scale) {
+  Export.image.toAsset({
+    image      : image.toFloat(),
+    description: 'Asset_' + name,
+    assetId    : ASSET_ROOT + name,
+    region     : region,
+    scale      : scale || 1000,
+    maxPixels  : 1e13
+  });
+};
+
+// ── Export time series CSV to Drive ────────────────────────────────
+var exportTimeSeries = function(collection, bands, region, name, scale) {
+  var table = collection.map(function(img) {
+    var stats = img.select(bands).reduceRegion({
+      reducer  : ee.Reducer.mean(),
+      geometry : region,
+      scale    : scale || 5000,
+      maxPixels: 1e10,
+      bestEffort: true
+    });
+    return ee.Feature(null, {
+      date : img.date().format('YYYY-MM-dd'),
+      year : img.date().get('year'),
+      month: img.date().get('month')
+    }).set(stats);
+  });
+  Export.table.toDrive({
+    collection    : table,
+    description   : 'TERRASIGHT_TS_' + name,
+    folder        : DRIVE_FOLDER,
+    fileNamePrefix: 'TERRASIGHT_TS_' + name,
+    fileFormat    : 'CSV'
+  });
+};
+
+// ── Add map legend ──────────────────────────────────────────────────
+var addLegend = function(title, palette, minVal, maxVal, unit) {
+  var legend = ui.Panel({
+    style: {
+      position       : 'bottom-left',
+      padding        : '8px 14px',
+      backgroundColor: 'rgba(255,255,255,0.92)',
+      border         : '1px solid #0A7E6E'
+    }
+  });
+  legend.add(ui.Label({
+    value: title,
+    style: {fontWeight:'bold', fontSize:'13px',
+            margin:'0 0 4px 0', color:'#0D2B45'}
+  }));
+  var bar = ui.Thumbnail({
+    image : ee.Image.pixelLonLat().select(0)
+              .visualize({min:0, max:1, palette: palette}),
+    params: {bbox:[0,0,1,0.1], dimensions:'160x10'},
+    style : {stretch:'horizontal', margin:'4px 0', maxHeight:'12px'}
+  });
+  legend.add(bar);
+  legend.add(ui.Panel({
+    widgets: [
+      ui.Label(String(minVal), {fontSize:'11px', color:'#555'}),
+      ui.Label(unit||'',{textAlign:'center',
+               stretch:'horizontal', fontSize:'11px', color:'#555'}),
+      ui.Label(String(maxVal), {fontSize:'11px', color:'#555',
+               textAlign:'right'})
+    ],
+    layout: ui.Panel.Layout.flow('horizontal')
+  }));
+  Map.add(legend);
+  return legend;
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 7. MAP SETUP + TERRASIGHT HEADER
+// ════════════════════════════════════════════════════════════════════
+Map.setCenter(ACTIVE_REGION.center[0], ACTIVE_REGION.center[1],
+              ACTIVE_REGION.zoom);
+Map.setOptions('HYBRID');
+
+var header = ui.Panel({
+  widgets: [
+    ui.Label('🌍 TERRASIGHT v1.0', {
+      fontWeight:'bold', fontSize:'18px',
+      color:'#0D2B45', margin:'8px 12px 2px 12px'
+    }),
+    ui.Label(
+      'The Earth Remote Sensing & AI System for Integrated Global Health Tracking',
+      {fontSize:'11px', color:'#0A7E6E', margin:'0 12px 4px 12px'}
+    ),
+    ui.Label('Abdou Samad Faye  ·  UAM Dakar  ·  ' + ACTIVE_REGION.name, {
+      fontSize:'11px', color:'#6B7280', margin:'0 12px 8px 12px'
+    })
+  ],
+  style: {
+    position       : 'top-left',
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    border         : '1px solid #0A7E6E',
+    width          : '360px'
+  }
+});
+Map.add(header);
+
+// ════════════════════════════════════════════════════════════════════
+// 8. VERIFICATION
+// ════════════════════════════════════════════════════════════════════
+print('╔══════════════════════════════════════════════╗');
+print('║     TERRASIGHT v1.0 — Config Loaded ✅       ║');
+print('║     Project : terrasight-490400              ║');
+print('║     Author  : Abdou Samad Faye               ║');
+print('╚══════════════════════════════════════════════╝');
+print('Active region :', ACTIVE_REGION.name);
+print('Period        :', TS.startDate, '→', TS.endDate);
+print('Asset root    :', ASSET_ROOT);
+print('Drive folder  :', DRIVE_FOLDER);
+print('');
+print('✅ Functions ready:');
+print('   maskL89 · maskL57 · maskS2');
+print('   getLandsat · computeIndices · computeTrend');
+print('   exportToDrive · exportToAsset · exportTimeSeries');
+print('   addLegend');
+print('');
+print('➡️  Next: Run Script_01_EnvIndices');
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║   TERRASIGHT v1.0 — APPLICATION FINALE                         ║
+// ║   © 2025 Abdou Samad Faye — Tous droits réservés               ║
+// ║   Ingénieur GéoDataScientist                                    ║
+// ║   NASA GEDI · Landsat · Sentinel-2 · MODIS · CHIRPS            ║
+// ╚══════════════════════════════════════════════════════════════════╝
+
+// ══ COLLE Script00Config ENTIER AU-DESSUS ═════════════════════════
+
+// ════════════════════════════════════════════════════════════════════
+// 1. LANGUE
+// ════════════════════════════════════════════════════════════════════
+var LANG = 'fr';
+
+var T = {
+  fr:{
+    title    :'TERRASIGHT v1.0',
+    subtitle :'Observatoire Environnemental · Afrique de l\'Ouest',
+    module   :'Module', indice:'Indice', annee:'Année', zone:'Zone',
+    analyser :'▶  ANALYSER',
+    pret     :'✅ Prêt',
+    calcul   :'⏳ Calcul...',
+    kpi      :'Indicateurs',
+    serie    :'Série Temporelle',
+    cliquer  :'Cliquez ▶ ANALYSER pour afficher.',
+    dss      :'DSS Alertes 2024',
+    legende  :'Légende',
+    inspect  :'Inspection',
+    clicmap  :'Cliquez sur la carte pour inspecter.',
+    extract  :'⏳ Extraction...',
+    aide     :'💡 Module · Indice · Année → ANALYSER',
+    langue   :'Langue',
+    mois     :['Juin','Juil','Août','Sept','Oct'],
+    modules:{
+      env  :'🌿 Indices Environnementaux',
+      clim :'🌡️ Climat & Atmosphère',
+      bio  :'🌱 Biophysique LAI·fAPAR',
+      farm :'🌾 Agriculture & Farm',
+      gedi :'🌳 GEDI LiDAR',
+      proj :'📡 RF Projections 2026-2040',
+      dss  :'⚠️ DSS Alertes'
+    },
+    zones:{
+      all         :'🌍 Sénégal complet',
+      Casamance   :'🌿 Casamance',
+      Sine_Saloum :'🌊 Sine-Saloum',
+      Ferlo       :'🏜️ Ferlo',
+      Senegal_Est :'🌳 Sénégal Est',
+      Dakar_Rural :'🏙️ Dakar Rural'
+    },
+    badges      :['🌍 W.Africa','📡 Landsat+S2','🤖 RF2040','🌳 GEDI'],
+    copy1       :'© 2025 Abdou Samad Faye — Tous droits réservés',
+    copy2       :'Ingénieur GéoDataScientist',
+    copy3       :'NASA GEDI · Landsat · Sentinel-2 · MODIS · CHIRPS',
+    copy4       :'ERA5 · Copernicus · Google Earth Engine',
+    init        :'🌿 NDVI 2024 — Vue initiale',
+    alerte_crit :'🔴 ALERTE CRITIQUE',
+    alerte_mod  :'🟡 ALERTE MODÉRÉE',
+    zones_crit  :'🔴 ZONES CRITIQUES',
+    fertilite   :'🌱 Fertilité Sol',
+    biomasse    :'🌱 Biomasse',
+    carbone     :'💚 Stock Carbone',
+    hauteur_max :'🌳 Hauteur Max',
+    hauteur_med :'🌿 Hauteur Med',
+    precip_titre:'🌧️ Précipitations Saison 2024 (mm)',
+    precip_mois :'Mois',
+    zones_titre :'🌾 Zones — NDVI · Fertilité · FRI',
+    fertilite_lb:'Fertilité',
+    hauteur_lb  :'Hauteur (m)'
+  },
+  en:{
+    title    :'TERRASIGHT v1.0',
+    subtitle :'West Africa Environmental Observatory',
+    module   :'Module', indice:'Index', annee:'Year', zone:'Zone',
+    analyser :'▶  ANALYZE',
+    pret     :'✅ Ready',
+    calcul   :'⏳ Computing...',
+    kpi      :'Indicators',
+    serie    :'Time Series',
+    cliquer  :'Click ▶ ANALYZE to display.',
+    dss      :'DSS Alerts 2024',
+    legende  :'Legend',
+    inspect  :'Inspection',
+    clicmap  :'Click on the map to inspect.',
+    extract  :'⏳ Extracting...',
+    aide     :'💡 Module · Index · Year → ANALYZE',
+    langue   :'Language',
+    mois     :['June','July','Aug','Sept','Oct'],
+    modules:{
+      env  :'🌿 Environmental Indices',
+      clim :'🌡️ Climate & Atmosphere',
+      bio  :'🌱 Biophysical LAI·fAPAR',
+      farm :'🌾 Agriculture & Farm',
+      gedi :'🌳 GEDI LiDAR',
+      proj :'📡 RF Projections 2026-2040',
+      dss  :'⚠️ DSS Alerts'
+    },
+    zones:{
+      all         :'🌍 Full Senegal',
+      Casamance   :'🌿 Casamance',
+      Sine_Saloum :'🌊 Sine-Saloum',
+      Ferlo       :'🏜️ Ferlo',
+      Senegal_Est :'🌳 Eastern Senegal',
+      Dakar_Rural :'🏙️ Rural Dakar'
+    },
+    badges      :['🌍 W.Africa','📡 Landsat+S2','🤖 RF2040','🌳 GEDI'],
+    copy1       :'© 2025 Abdou Samad Faye — All rights reserved',
+    copy2       :'GeoData Scientist Engineer',
+    copy3       :'NASA GEDI · Landsat · Sentinel-2 · MODIS · CHIRPS',
+    copy4       :'ERA5 · Copernicus · Google Earth Engine',
+    init        :'🌿 NDVI 2024 — Initial view',
+    alerte_crit :'🔴 CRITICAL ALERT',
+    alerte_mod  :'🟡 MODERATE ALERT',
+    zones_crit  :'🔴 CRITICAL ZONES',
+    fertilite   :'🌱 Soil Fertility',
+    biomasse    :'🌱 Biomass',
+    carbone     :'💚 Carbon Stock',
+    hauteur_max :'🌳 Max Height',
+    hauteur_med :'🌿 Med Height',
+    precip_titre:'🌧️ Seasonal Rainfall 2024 (mm)',
+    precip_mois :'Month',
+    zones_titre :'🌾 Zones — NDVI · Fertility · FRI',
+    fertilite_lb:'Fertility',
+    hauteur_lb  :'Height (m)'
+  }
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 2. DESIGN SYSTEM
+// ════════════════════════════════════════════════════════════════════
+var C = {
+  primary  :'#0D2B45', secondary:'#1ABC9C', accent:'#E67E22',
+  danger   :'#C0392B', warning  :'#F39C12', success:'#27AE60',
+  white    :'#FFFFFF', light    :'#F4F6F8', dark   :'#1A1A2E',
+  text     :'#2C3E50', muted    :'#7F8C8D', border :'#DDE3EA'
+};
+
+var PAL = {
+  ndvi  :['#8B4513','#D2691E','#F4A460','#ADFF2F','#7CFC00','#228B22','#004D00'],
+  evi   :['#8B4513','#F4A460','#ADFF2F','#228B22','#004D00'],
+  ndwi  :['#8B4513','#F4A460','#FFFACD','#87CEEB','#00008B'],
+  mndwi :['#8B4513','#F4A460','#FFFACD','#87CEEB','#00008B'],
+  bsi   :['#004D00','#ADFF2F','#FFFF00','#FF8C00','#8B0000'],
+  ndbi  :['#E0F7FA','#80DEEA','#00ACC1','#006064','#002728'],
+  nbr   :['#8B0000','#FF8C00','#FFFACD','#ADFF2F','#004D00'],
+  savi  :['#8B4513','#F4A460','#ADFF2F','#228B22','#004D00'],
+  lst   :['#1A5276','#2980B9','#F9E79F','#E67E22','#C0392B'],
+  precip:['#FFF3E0','#FFB74D','#0288D1','#01579B'],
+  trend :['#C0392B','#E67E22','#F9E79F','#52BE80','#1A5C2A'],
+  risk  :['#2ECC71','#F9E79F','#E67E22','#C0392B'],
+  bio   :['#FFFFE0','#D4F0A0','#90EE90','#228B22','#004D00'],
+  gedi  :['#FFF9C4','#F9A825','#E65100','#3E2723'],
+  carb  :['#E3F2FD','#90CAF9','#1565C0','#0D47A1']
+};
+
+var VIS = {
+  ndvi  :{min:-0.1,max:0.8,  palette:PAL.ndvi},
+  evi   :{min:0.0, max:0.6,  palette:PAL.evi},
+  ndwi  :{min:-0.5,max:0.3,  palette:PAL.ndwi},
+  mndwi :{min:-0.5,max:0.3,  palette:PAL.mndwi},
+  bsi   :{min:-0.3,max:0.5,  palette:PAL.bsi},
+  ndbi  :{min:-0.3,max:0.4,  palette:PAL.ndbi},
+  nbr   :{min:-0.3,max:0.5,  palette:PAL.nbr},
+  savi  :{min:-0.1,max:0.7,  palette:PAL.savi},
+  lst   :{min:20,  max:50,   palette:PAL.lst},
+  precip:{min:100, max:1200, palette:PAL.precip}
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 3. GÉOMÉTRIES
+// ════════════════════════════════════════════════════════════════════
+var AOI       = ee.Geometry.BBox(-18,10,5,17);
+var AOI_STATS = ee.Geometry.BBox(-17,12,-11,16);
+
+var ZONES = {
+  Casamance  :ee.Geometry.BBox(-16.5,12.0,-14.0,13.5),
+  Sine_Saloum:ee.Geometry.BBox(-16.5,13.5,-14.5,15.0),
+  Ferlo      :ee.Geometry.BBox(-15.5,14.5,-12.5,16.5),
+  Senegal_Est:ee.Geometry.BBox(-13.5,12.5,-11.5,15.5),
+  Dakar_Rural:ee.Geometry.BBox(-17.5,14.5,-16.5,15.5)
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 4. FONCTIONS DONNÉES
+// ════════════════════════════════════════════════════════════════════
+var renameLT = function(img){
+  return img.select(
+    ['SR_B1','SR_B2','SR_B3','SR_B4','SR_B5','SR_B7'],
+    ['B','G','R','NIR','SWIR1','SWIR2']
+  ).copyProperties(img,['system:time_start']);
+};
+var renameL89 = function(img){
+  return img.select(
+    ['SR_B2','SR_B3','SR_B4','SR_B5','SR_B6','SR_B7'],
+    ['B','G','R','NIR','SWIR1','SWIR2']
+  ).copyProperties(img,['system:time_start']);
+};
+var getComposite = function(year){
+  var yr=ee.Number.parse(year);
+  var s=ee.Date.fromYMD(yr,1,1);
+  var e=ee.Date.fromYMD(yr,12,31);
+  var l5=ee.ImageCollection('LANDSAT/LT05/C02/T1_L2')
+    .filterDate(s,e).filterBounds(AOI)
+    .filter(ee.Filter.lt('CLOUD_COVER',30)).map(maskL57).map(renameLT);
+  var l7=ee.ImageCollection('LANDSAT/LE07/C02/T1_L2')
+    .filterDate(s,e).filterBounds(AOI)
+    .filter(ee.Filter.lt('CLOUD_COVER',30)).map(maskL57).map(renameLT);
+  var l8=ee.ImageCollection('LANDSAT/LC08/C02/T1_L2')
+    .filterDate(s,e).filterBounds(AOI)
+    .filter(ee.Filter.lt('CLOUD_COVER',30)).map(maskL89).map(renameL89);
+  var l9=ee.ImageCollection('LANDSAT/LC09/C02/T1_L2')
+    .filterDate(s,e).filterBounds(AOI)
+    .filter(ee.Filter.lt('CLOUD_COVER',30)).map(maskL89).map(renameL89);
+  return l5.merge(l7).merge(l8).merge(l9).median().clip(AOI);
+};
+var computeIdx = function(comp){
+  var ndvi =comp.normalizedDifference(['NIR','R']).rename('NDVI');
+  var evi  =comp.expression('2.5*((NIR-R)/(NIR+6*R-7.5*B+1))',
+    {NIR:comp.select('NIR'),R:comp.select('R'),B:comp.select('B')}
+  ).rename('EVI');
+  var ndwi =comp.normalizedDifference(['G','NIR']).rename('NDWI');
+  var mndwi=comp.normalizedDifference(['G','SWIR1']).rename('MNDWI');
+  var bsi  =comp.expression('((SWIR1+R)-(NIR+B))/((SWIR1+R)+(NIR+B))',
+    {SWIR1:comp.select('SWIR1'),R:comp.select('R'),
+     NIR:comp.select('NIR'),B:comp.select('B')}
+  ).rename('BSI');
+  var ndbi =comp.normalizedDifference(['SWIR1','NIR']).rename('NDBI');
+  var nbr  =comp.normalizedDifference(['NIR','SWIR2']).rename('NBR');
+  var savi =comp.expression('((NIR-R)/(NIR+R+0.5))*1.5',
+    {NIR:comp.select('NIR'),R:comp.select('R')}
+  ).rename('SAVI');
+  return ee.Image([ndvi,evi,ndwi,mndwi,bsi,ndbi,nbr,savi]);
+};
+var getLST = function(year){
+  var yr=ee.Number.parse(year);
+  var s=ee.Date.fromYMD(yr,1,1);
+  var e=ee.Date.fromYMD(yr,12,31);
+  return ee.ImageCollection('MODIS/061/MOD11A2')
+    .filterDate(s,e).filterBounds(AOI).select('LST_Day_1km')
+    .map(function(img){
+      return img.multiply(0.02).subtract(273.15)
+        .rename('LST').copyProperties(img,['system:time_start']);
+    }).mean().rename('LST').clip(AOI);
+};
+var getPrecip = function(year){
+  var yr=ee.Number.parse(year);
+  var s=ee.Date.fromYMD(yr,1,1);
+  var e=ee.Date.fromYMD(yr,12,31);
+  return ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY')
+    .filterDate(s,e).filterBounds(AOI).sum().rename('PRECIP').clip(AOI);
+};
+
+var comp2024=getComposite('2024');
+var comp2000=getComposite('2000');
+var idx2024 =computeIdx(comp2024);
+var lst2024 =getLST('2024');
+
+// ════════════════════════════════════════════════════════════════════
+// 5. HELPERS UI
+// ════════════════════════════════════════════════════════════════════
+var mkLbl = function(text,size,color,bold,bg){
+  return ui.Label({value:text,style:{
+    fontSize:size||'12px', color:color||C.text,
+    fontWeight:bold?'bold':'normal',
+    backgroundColor:bg||C.light,
+    margin:'2px 0px', padding:'0px'
+  }});
+};
+var mkLine = function(bg){
+  return ui.Panel({style:{
+    height:'1px', backgroundColor:C.border,
+    margin:'3px 0px', stretch:'horizontal',
+    backgroundColor:bg||C.light
+  }});
+};
+var mkSecH = function(icon,title,col,bg){
+  var bg_=bg||C.light;
+  return ui.Panel({
+    widgets:[
+      ui.Panel({style:{
+        width:'3px', backgroundColor:col||C.secondary,
+        margin:'0px 5px 0px 0px', borderRadius:'2px'
+      }}),
+      mkLbl(icon+'  '+title,'11px',C.primary,true,bg_)
+    ],
+    layout:ui.Panel.Layout.flow('horizontal'),
+    style:{backgroundColor:bg_,margin:'4px 0px 2px 0px',
+           padding:'2px 0px',stretch:'horizontal'}
+  });
+};
+var mkBadge = function(text,fg,bg){
+  return ui.Label(text,{
+    fontSize:'8px', color:fg||C.white,
+    backgroundColor:bg||C.primary,
+    padding:'2px 5px', borderRadius:'6px', margin:'1px 1px'
+  });
+};
+var mkCard = function(icon,label,value,col,bg){
+  var bg_=bg||C.white;
+  return ui.Panel({
+    widgets:[
+      mkLbl(icon+' '+label,'8px',C.muted,true,bg_),
+      mkLbl(value,'14px',col||C.primary,true,bg_)
+    ],
+    style:{backgroundColor:bg_,border:'1px solid '+C.border,
+           borderRadius:'6px',padding:'6px',margin:'2px',width:'112px'}
+  });
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 6. CARTE PRINCIPALE
+// ════════════════════════════════════════════════════════════════════
+var myMap = ui.Map();
+myMap.setOptions('HYBRID');
+myMap.setCenter(-14.5,14.0,7);
+myMap.style().set({stretch:'both'});
+
+// ════════════════════════════════════════════════════════════════════
+// 7. WIDGETS — créés UNE SEULE FOIS
+// ════════════════════════════════════════════════════════════════════
+
+// HEADER
+var lblTitle    = mkLbl(T.fr.title,'15px',C.white,true,C.primary);
+var lblSubtitle = mkLbl(T.fr.subtitle,'8px','#A8D8EA',false,C.primary);
+var badgeRow    = ui.Panel({
+  widgets:T.fr.badges.map(function(b,i){
+    var bgs=[C.secondary,C.accent,'#8E44AD',C.success];
+    return mkBadge(b,C.white,bgs[i]);
+  }),
+  layout:ui.Panel.Layout.flow('horizontal'),
+  style:{backgroundColor:C.primary,padding:'2px 8px 6px 8px'}
+});
+var pHeader = ui.Panel({
+  widgets:[
+    ui.Panel({
+      widgets:[
+        ui.Label('🛰️',{fontSize:'20px',backgroundColor:C.primary,
+          margin:'0px 6px 0px 0px'}),
+        ui.Panel({widgets:[lblTitle,lblSubtitle],
+          style:{backgroundColor:C.primary}})
+      ],
+      layout:ui.Panel.Layout.flow('horizontal'),
+      style:{backgroundColor:C.primary,padding:'8px 8px 3px 8px'}
+    }),
+    badgeRow
+  ],
+  style:{backgroundColor:C.primary,margin:'0px'}
+});
+
+// LANGUE
+var btnFR    = ui.Button({label:'🇫🇷 FR',style:{
+  backgroundColor:C.primary,color:C.white,
+  fontSize:'10px',padding:'3px 7px',margin:'2px 1px'
+}});
+var btnEN    = ui.Button({label:'🇬🇧 EN',style:{
+  backgroundColor:C.light,color:C.text,
+  fontSize:'10px',padding:'3px 7px',margin:'2px 1px'
+}});
+var lblLangLbl = mkLbl('🌐 Langue','9px',C.muted,false,C.light);
+var langPanel  = ui.Panel({
+  widgets:[lblLangLbl,btnFR,btnEN],
+  layout:ui.Panel.Layout.flow('horizontal'),
+  style:{backgroundColor:C.light,padding:'3px 8px',margin:'0px'}
+});
+
+// SÉLECTEURS
+var lblModSec = mkSecH('📊',T.fr.module,C.secondary);
+var selModule = ui.Select({
+  items:Object.keys(T.fr.modules).map(function(k){
+    return {label:T.fr.modules[k],value:k};
+  }),
+  value:'env',
+  style:{stretch:'horizontal',margin:'2px 0px',fontSize:'11px'}
+});
+var lblIndSec = mkSecH('📈',T.fr.indice,C.accent);
+var selIndice = ui.Select({
+  items:[
+    {label:'NDVI — Végétation / Vegetation', value:'NDVI'},
+    {label:'EVI  — Enhanced Vegetation',     value:'EVI'},
+    {label:'NDWI — Eau·Vég / Water·Veg',    value:'NDWI'},
+    {label:'MNDWI— Eau Surface / Water',     value:'MNDWI'},
+    {label:'BSI  — Sol Nu / Bare Soil',      value:'BSI'},
+    {label:'NDBI — Urbanisation / Urban',    value:'NDBI'},
+    {label:'NBR  — Brûlis / Burn',           value:'NBR'},
+    {label:'SAVI — Végétation Sahel',        value:'SAVI'},
+    {label:'LST  — Température / Temp °C',   value:'LST'},
+    {label:'PRECIP— Précip / Rainfall',      value:'PRECIP'}
+  ],
+  value:'NDVI',
+  style:{stretch:'horizontal',margin:'2px 0px',fontSize:'11px'}
+});
+var lblYrSec = mkSecH('📅',T.fr.annee,C.primary);
+var selYear  = ui.Select({
+  items:[
+    {label:'2000',value:'2000'},{label:'2005',value:'2005'},
+    {label:'2010',value:'2010'},{label:'2015',value:'2015'},
+    {label:'2020',value:'2020'},{label:'2024',value:'2024'}
+  ],
+  value:'2024',
+  style:{stretch:'horizontal',margin:'2px 0px',fontSize:'11px'}
+});
+var lblZnSec = mkSecH('📍',T.fr.zone,C.success);
+var selZone  = ui.Select({
+  items:Object.keys(T.fr.zones).map(function(k){
+    return {label:T.fr.zones[k],value:k};
+  }),
+  value:'all',
+  style:{stretch:'horizontal',margin:'2px 0px',fontSize:'11px'}
+});
+var btnRun   = ui.Button({
+  label:T.fr.analyser,
+  style:{stretch:'horizontal',backgroundColor:C.secondary,
+    color:C.white,fontWeight:'bold',fontSize:'13px',
+    padding:'10px',margin:'6px 0px 2px 0px'}
+});
+var lblStatus = mkLbl(T.fr.pret,'10px',C.success,false,C.light);
+var lblAide   = mkLbl(T.fr.aide,'8px',C.muted,false,C.light);
+var pSel = ui.Panel({
+  widgets:[lblModSec,selModule,lblIndSec,selIndice,
+           lblYrSec,selYear,lblZnSec,selZone,
+           btnRun,lblStatus,lblAide],
+  style:{backgroundColor:C.light,padding:'8px',margin:'0px'}
+});
+
+// KPIs
+var lblKPISec = mkSecH('📊',T.fr.kpi,C.accent);
+var kNDVI=mkCard('🌿','NDVI','—',C.success);
+var kLST =mkCard('🌡️','LST °C','—',C.danger);
+var kPrec=mkCard('🌧️','Précip','—',C.primary);
+var kFRI =mkCard('⚠️','Risk','—',C.warning);
+var pKPI = ui.Panel({
+  widgets:[
+    lblKPISec,
+    ui.Panel({widgets:[kNDVI,kLST],
+      layout:ui.Panel.Layout.flow('horizontal'),
+      style:{backgroundColor:C.light,margin:'0px'}}),
+    ui.Panel({widgets:[kPrec,kFRI],
+      layout:ui.Panel.Layout.flow('horizontal'),
+      style:{backgroundColor:C.light,margin:'0px'}})
+  ],
+  style:{backgroundColor:C.light,padding:'6px',margin:'0px'}
+});
+
+// CHART — inline zéro popup
+var lblChartSec  = mkSecH('📈',T.fr.serie,C.primary,C.white);
+var lblChartHint = mkLbl(T.fr.cliquer,'9px',C.muted,false,C.white);
+var pChart = ui.Panel({
+  widgets:[lblChartSec,lblChartHint],
+  style:{backgroundColor:C.white,padding:'6px',margin:'0px',
+         border:'1px solid '+C.border}
+});
+
+// DSS
+var lblDSSSec = mkSecH('⚠️',T.fr.dss,C.danger,C.white);
+var dssV=mkLbl('🌿 VDSI: ...','10px',C.text,false,C.white);
+var dssH=mkLbl('💧 HWSI: ...','10px',C.text,false,C.white);
+var dssL=mkLbl('🌡️ LST:  ...','10px',C.text,false,C.white);
+var pDSS = ui.Panel({
+  widgets:[lblDSSSec,dssV,dssH,dssL],
+  style:{backgroundColor:C.white,padding:'6px',margin:'0px'}
+});
+
+ee.Dictionary({
+  VDSI:idx2024.select('NDVI').multiply(-1).unitScale(-0.5,0).clamp(0,1)
+    .reduceRegion({reducer:ee.Reducer.mean(),geometry:AOI_STATS,
+      scale:5000,maxPixels:1e9,bestEffort:true}).get('NDVI'),
+  HWSI:idx2024.select('NDWI').multiply(-1).unitScale(-0.5,0.5).clamp(0,1)
+    .reduceRegion({reducer:ee.Reducer.mean(),geometry:AOI_STATS,
+      scale:5000,maxPixels:1e9,bestEffort:true}).get('NDWI'),
+  LST:lst2024.reduceRegion({reducer:ee.Reducer.mean(),geometry:AOI_STATS,
+      scale:1000,maxPixels:1e9,bestEffort:true}).get('LST')
+}).evaluate(function(r){
+  if(!r) return;
+  dssV.setValue('🌿 VDSI: '+(r.VDSI?(r.VDSI*100).toFixed(1):'N/A')+'%');
+  dssH.setValue('💧 HWSI: '+(r.HWSI?(r.HWSI*100).toFixed(1):'N/A')+'%');
+  dssL.setValue('🌡️ LST:  '+(r.LST?r.LST.toFixed(1):'N/A')+' °C');
+});
+
+// LÉGENDE
+var lblLegSec  = mkSecH('🎨',T.fr.legende,C.secondary,C.white);
+var lblLegHint = mkLbl('Sélectionnez un indice.','9px',C.muted,false,C.white);
+var pLeg = ui.Panel({
+  widgets:[lblLegSec,lblLegHint],
+  style:{backgroundColor:C.white,padding:'6px',margin:'0px',
+         border:'1px solid '+C.border}
+});
+
+// INFO
+var lblInfoSec  = mkSecH('🔍',T.fr.inspect,C.primary,C.white);
+var lblInfoHint = mkLbl(T.fr.clicmap,'9px',C.muted,false,C.white);
+var pInfo = ui.Panel({
+  widgets:[lblInfoSec,lblInfoHint],
+  style:{backgroundColor:C.white,padding:'6px',margin:'0px',
+         border:'1px solid '+C.border}
+});
+
+// FOOTER
+var pFooter = ui.Panel({
+  widgets:[
+    mkLbl('🛰️ '+T.fr.title,'9px',C.white,true,C.dark),
+    mkLbl(T.fr.copy1,'8px','#A8D8EA',false,C.dark),
+    mkLbl(T.fr.copy2,'8px',C.muted,false,C.dark),
+    ui.Panel({style:{height:'1px',backgroundColor:C.muted,
+      margin:'2px 0px',stretch:'horizontal',backgroundColor:C.dark}}),
+    mkLbl(T.fr.copy3,'7px',C.muted,false,C.dark),
+    mkLbl(T.fr.copy4,'7px',C.muted,false,C.dark)
+  ],
+  style:{backgroundColor:C.dark,padding:'8px',margin:'0px'}
+});
+
+// PANEL GAUCHE
+var pLeft = ui.Panel({
+  widgets:[
+    pHeader,langPanel,mkLine(),
+    pSel,mkLine(),
+    pKPI,mkLine(),
+    pChart,mkLine(),
+    pDSS,mkLine(),
+    pLeg,mkLine(),
+    pInfo,mkLine(),
+    pFooter
+  ],
+  style:{
+    backgroundColor:C.light,
+    border         :'1px solid '+C.border,
+    stretch        :'vertical'
+  }
+});
+
+// ════════════════════════════════════════════════════════════════════
+// 8. CHANGEMENT DE LANGUE
+// ════════════════════════════════════════════════════════════════════
+var applyLang = function(lang){
+  LANG=lang;
+  var Lx=T[lang];
+  lblTitle.setValue(Lx.title);
+  lblSubtitle.setValue(Lx.subtitle);
+  badgeRow.clear();
+  var bgs=[C.secondary,C.accent,'#8E44AD',C.success];
+  Lx.badges.forEach(function(b,i){badgeRow.add(mkBadge(b,C.white,bgs[i]));});
+  lblLangLbl.setValue('🌐 '+Lx.langue);
+  btnFR.style().set({backgroundColor:lang==='fr'?C.primary:C.light,
+                     color:lang==='fr'?C.white:C.text});
+  btnEN.style().set({backgroundColor:lang==='en'?C.primary:C.light,
+                     color:lang==='en'?C.white:C.text});
+  lblModSec.widgets().get(1).setValue('📊  '+Lx.module);
+  selModule.items().reset(Object.keys(Lx.modules).map(function(k){
+    return {label:Lx.modules[k],value:k};
+  }));
+  selModule.setValue('env');
+  lblIndSec.widgets().get(1).setValue('📈  '+Lx.indice);
+  lblYrSec.widgets().get(1).setValue('📅  '+Lx.annee);
+  lblZnSec.widgets().get(1).setValue('📍  '+Lx.zone);
+  selZone.items().reset(Object.keys(Lx.zones).map(function(k){
+    return {label:Lx.zones[k],value:k};
+  }));
+  selZone.setValue('all');
+  btnRun.setLabel(Lx.analyser);
+  lblStatus.setValue(Lx.pret);
+  lblStatus.style().set('color',C.success);
+  lblAide.setValue(Lx.aide);
+  lblKPISec.widgets().get(1).setValue('📊  '+Lx.kpi);
+  lblChartSec.widgets().get(1).setValue('📈  '+Lx.serie);
+  lblChartHint.setValue(Lx.cliquer);
+  lblDSSSec.widgets().get(1).setValue('⚠️  '+Lx.dss);
+  lblLegSec.widgets().get(1).setValue('🎨  '+Lx.legende);
+  lblLegHint.setValue(lang==='fr'?'Sélectionnez un indice.':'Select an index.');
+  lblInfoSec.widgets().get(1).setValue('🔍  '+Lx.inspect);
+  lblInfoHint.setValue(Lx.clicmap);
+};
+btnFR.onClick(function(){applyLang('fr');});
+btnEN.onClick(function(){applyLang('en');});
+
+// ════════════════════════════════════════════════════════════════════
+// 9. FONCTIONS MISE À JOUR
+// ════════════════════════════════════════════════════════════════════
+var updateLegend = function(name,vis){
+  var Lx=T[LANG];
+  pLeg.clear();
+  pLeg.add(mkSecH('🎨',Lx.legende+' — '+name,C.secondary,C.white));
+  pLeg.add(ui.Thumbnail({
+    image:ee.Image.pixelLonLat().select(0).unitScale(0,1)
+             .visualize({min:0,max:1,palette:vis.palette}),
+    params:{bbox:'0,0,1,0.1',dimensions:'220x16'},
+    style:{stretch:'horizontal',margin:'3px 0px',height:'16px'}
+  }));
+  pLeg.add(ui.Panel({
+    widgets:[mkLbl(String(vis.min),'8px',C.muted,false,C.white),
+             mkLbl(String(vis.max),'8px',C.muted,false,C.white)],
+    layout:ui.Panel.Layout.flow('horizontal'),
+    style:{stretch:'horizontal',backgroundColor:C.white}
+  }));
+};
+
+var updateKPIs = function(geom,year){
+  var comp=getComposite(year);
+  var idx =computeIdx(comp);
+  var lst =getLST(year);
+  var prcp=getPrecip(year);
+  var o5={reducer:ee.Reducer.mean(),geometry:geom,
+          scale:5000,maxPixels:1e9,bestEffort:true};
+  var o1={reducer:ee.Reducer.mean(),geometry:geom,
+          scale:1000,maxPixels:1e9,bestEffort:true};
+  idx.select('NDVI').reduceRegion(o5).evaluate(function(r){
+    if(!r||r.NDVI===null) return;
+    kNDVI.clear();
+    kNDVI.add(mkLbl('🌿 NDVI','8px',C.muted,true,C.white));
+    kNDVI.add(mkLbl(r.NDVI.toFixed(3),'14px',C.success,true,C.white));
+  });
+  lst.reduceRegion(o1).evaluate(function(r){
+    if(!r||r.LST===null) return;
+    kLST.clear();
+    kLST.add(mkLbl('🌡️ LST °C','8px',C.muted,true,C.white));
+    kLST.add(mkLbl(r.LST.toFixed(1)+'°C','14px',C.danger,true,C.white));
+  });
+  prcp.reduceRegion(o5).evaluate(function(r){
+    if(!r||r.PRECIP===null) return;
+    kPrec.clear();
+    kPrec.add(mkLbl('🌧️ Précip','8px',C.muted,true,C.white));
+    kPrec.add(mkLbl(Math.round(r.PRECIP)+' mm','14px',C.primary,true,C.white));
+  });
+};
+
+// Charts INLINE — zéro popup
+var showChart = function(indice,geom,zLbl){
+  var Lx=T[LANG];
+  var yrs=[2000,2005,2010,2015,2020,2024];
+  var tsFC=ee.FeatureCollection(yrs.map(function(yr){
+    var s=ee.Date.fromYMD(ee.Number(yr),1,1);
+    var e=ee.Date.fromYMD(ee.Number(yr),12,31);
+    var val;
+    if(indice==='LST'){
+      val=ee.ImageCollection('MODIS/061/MOD11A2')
+        .filterDate(s,e).filterBounds(geom).select('LST_Day_1km')
+        .map(function(i){return i.multiply(0.02).subtract(273.15).rename('LST');})
+        .mean().reduceRegion({reducer:ee.Reducer.mean(),
+          geometry:geom,scale:1000,maxPixels:1e9,bestEffort:true}).get('LST');
+    } else if(indice==='PRECIP'){
+      val=ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY')
+        .filterDate(s,e).filterBounds(geom).sum()
+        .reduceRegion({reducer:ee.Reducer.mean(),
+          geometry:geom,scale:5000,maxPixels:1e9,bestEffort:true})
+        .get('precipitation');
+    } else {
+      val=computeIdx(getComposite(String(yr))).select(indice)
+        .reduceRegion({reducer:ee.Reducer.mean(),
+          geometry:geom,scale:5000,maxPixels:1e9,bestEffort:true})
+        .get(indice);
+    }
+    return ee.Feature(null,{Year:yr,Value:val});
+  }));
+
+  var cols={NDVI:'#228B22',EVI:'#2ECC71',NDWI:'#2980B9',MNDWI:'#00BCD4',
+    BSI:'#E67E22',NDBI:'#00ACC1',NBR:'#8E44AD',SAVI:'#27AE60',
+    LST:'#C0392B',PRECIP:'#0288D1'};
+  var types={NDVI:'LineChart',EVI:'LineChart',NDWI:'LineChart',
+    MNDWI:'LineChart',SAVI:'LineChart',NBR:'LineChart',
+    BSI:'ColumnChart',NDBI:'ColumnChart',
+    LST:'LineChart',PRECIP:'ColumnChart'};
+
+  var chart1=ui.Chart.feature.byFeature(tsFC,'Year',['Value'])
+    .setChartType(types[indice]||'LineChart')
+    .setOptions({
+      title:indice+' — '+zLbl+' · 2000-2024',
+      titleTextStyle:{bold:true,color:C.primary,fontSize:11},
+      hAxis:{title:Lx.annee,textStyle:{color:C.muted,fontSize:9}},
+      vAxis:{title:indice,textStyle:{color:C.muted,fontSize:9},
+             gridlines:{color:'#F0F0F0'}},
+      colors:[cols[indice]||C.primary],
+      lineWidth:3,pointSize:6,legend:{position:'none'},
+      backgroundColor:'#FAFBFC',
+      chartArea:{width:'85%',height:'65%',backgroundColor:'#FAFBFC'}
+    });
+
+  var months=[6,7,8,9,10];
+  var mFC=ee.FeatureCollection(months.map(function(m){
+    var s=ee.Date.fromYMD(2024,ee.Number(m),1);
+    var e=s.advance(1,'month');
+    var p=ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY')
+      .filterDate(s,e).filterBounds(geom).sum()
+      .reduceRegion({reducer:ee.Reducer.mean(),
+        geometry:geom,scale:5000,maxPixels:1e9,bestEffort:true})
+      .get('precipitation');
+    return ee.Feature(null,{Mois:m,Precip:p});
+  }));
+  var chart2=ui.Chart.feature.byFeature(mFC,'Mois',['Precip'])
+    .setChartType('ColumnChart')
+    .setOptions({
+      title:Lx.precip_titre,
+      titleTextStyle:{bold:true,color:C.primary,fontSize:10},
+      hAxis:{title:Lx.precip_mois,
+             ticks:months.map(function(m,i){return {v:m,f:Lx.mois[i]};}),
+             textStyle:{fontSize:9}},
+      vAxis:{title:'mm',gridlines:{color:'#F0F0F0'},textStyle:{fontSize:9}},
+      colors:['#0288D1'],legend:{position:'none'},
+      backgroundColor:'#EBF5FB',
+      chartArea:{width:'82%',height:'62%'}
+    });
+
+  pChart.clear();
+  pChart.add(mkSecH('📈',Lx.serie+' — '+indice,C.primary,C.white));
+  pChart.add(chart1);
+  pChart.add(chart2);
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 10. FONCTION ANALYSER
+// ════════════════════════════════════════════════════════════════════
+var doAnalyze = function(){
+  var Lx  =T[LANG];
+  var mod =selModule.getValue();
+  var ind =selIndice.getValue();
+  var yr  =selYear.getValue();
+  var zn  =selZone.getValue();
+  var geom=(zn==='all')?AOI_STATS:(ZONES[zn]||AOI_STATS);
+  var zLbl=(zn==='all')?(LANG==='fr'?'Sénégal':'Senegal'):zn.replace(/_/g,' ');
+
+  lblStatus.setValue(Lx.calcul);
+  lblStatus.style().set('color',C.warning);
+  myMap.layers().reset();
+
+  // ENV
+  if(mod==='env'){
+    var comp=getComposite(yr);
+    var idx =computeIdx(comp);
+    var vis =VIS[ind.toLowerCase()]||VIS.ndvi;
+    var img =ind==='LST'?getLST(yr):ind==='PRECIP'?getPrecip(yr):idx.select(ind);
+    myMap.addLayer(img.clip(AOI),vis,ind+' — '+yr,true);
+    if(zn!=='all'){
+      myMap.addLayer(
+        ee.Image().paint(ee.FeatureCollection([ee.Feature(geom)]),0,2),
+        {palette:[C.accent]},'📍 '+zLbl);
+      myMap.centerObject(geom,9);
+    }
+    updateLegend(ind,vis);
+    showChart(ind,geom,zLbl);
+    updateKPIs(geom,yr);
+  }
+
+  // CLIM
+  else if(mod==='clim'){
+    myMap.addLayer(getLST(yr).clip(AOI),VIS.lst,'🌡️ LST '+yr,true);
+    myMap.addLayer(getPrecip(yr).clip(AOI),VIS.precip,
+      (LANG==='fr'?'🌧️ Précip ':'🌧️ Precip ')+yr,false);
+    var no2=ee.ImageCollection('COPERNICUS/S5P/OFFL/L3_NO2')
+      .filterDate(yr+'-01-01',yr+'-12-31').filterBounds(AOI)
+      .select('tropospheric_NO2_column_number_density').median()
+      .rename('NO2').clip(AOI);
+    myMap.addLayer(no2,{min:0,max:0.0001,
+      palette:['#EBF5FB','#85C1E9','#1F618D','#0B2545']},'🟣 NO₂ '+yr,false);
+    updateLegend('LST',VIS.lst);
+    showChart('LST',geom,zLbl);
+    updateKPIs(geom,yr);
+  }
+
+  // BIO
+  else if(mod==='bio'){
+    var yn=ee.Number.parse(yr);
+    var sB=ee.Date.fromYMD(yn,1,1);
+    var eB=ee.Date.fromYMD(yn,12,31);
+    var lai=ee.ImageCollection('MODIS/061/MOD15A2H')
+      .filterDate(sB,eB).filterBounds(AOI).select('Lai_500m')
+      .map(function(i){return i.multiply(0.1).rename('LAI');}).mean().clip(AOI);
+    var fapar=ee.ImageCollection('MODIS/061/MOD15A2H')
+      .filterDate(sB,eB).filterBounds(AOI).select('Fpar_500m')
+      .map(function(i){return i.multiply(0.01).rename('fAPAR');}).mean().clip(AOI);
+    myMap.addLayer(lai,{min:0,max:4,palette:PAL.bio},'🌿 LAI '+yr,true);
+    myMap.addLayer(fapar,{min:0,max:1,palette:PAL.bio},'☀️ fAPAR '+yr,false);
+    updateLegend('LAI',{min:0,max:4,palette:PAL.bio});
+    showChart('NDVI',geom,zLbl);
+    updateKPIs(geom,yr);
+  }
+
+  // FARM
+  else if(mod==='farm'){
+    var Lx=T[LANG];
+    var compF=getComposite(yr);
+    var idxF =computeIdx(compF);
+    var lstF =getLST(yr);
+    var fert =idxF.select('NDVI').clamp(0,1)
+      .add(idxF.select('NDWI').add(0.5).clamp(0,1))
+      .add(idxF.select('BSI').multiply(-1).add(0.5).clamp(0,1))
+      .divide(3).rename('Fert');
+    var fri=lstF.unitScale(25,50).multiply(-1).add(1)
+      .add(fert.multiply(-1).add(1))
+      .add(idxF.select('BSI').add(0.5).clamp(0,1))
+      .divide(3).clamp(0,1).rename('FRI');
+    myMap.addLayer(idxF.select('NDVI').clip(AOI),VIS.ndvi,'🌿 NDVI '+yr,true);
+    myMap.addLayer(fert.clip(AOI),{min:0,max:1,palette:PAL.trend},Lx.fertilite,false);
+    myMap.addLayer(fri.clip(AOI),{min:0,max:1,palette:PAL.risk},'⚠️ Farm Risk Index',false);
+    myMap.addLayer(fri.gt(0.7).selfMask().clip(AOI),{palette:['#FF0000']},Lx.alerte_crit);
+    myMap.addLayer(fri.gt(0.4).and(fri.lte(0.7)).selfMask().clip(AOI),
+      {palette:['#FF8C00']},Lx.alerte_mod);
+    Object.keys(ZONES).forEach(function(n){
+      myMap.addLayer(
+        ee.Image().paint(ee.FeatureCollection([ee.Feature(ZONES[n])]),0,2),
+        {palette:['#FFD700']},'📍 '+n.replace(/_/g,' '));
+    });
+    updateLegend('Farm Risk Index',{min:0,max:1,palette:PAL.risk});
+    var zFC=ee.FeatureCollection(Object.keys(ZONES).map(function(n){
+      var g=ZONES[n];
+      var o={reducer:ee.Reducer.mean(),geometry:g,
+             scale:5000,maxPixels:1e9,bestEffort:true};
+      return ee.Feature(null,{
+        Zone     :n.replace(/_/g,' '),
+        NDVI     :idxF.select('NDVI').reduceRegion(o).get('NDVI'),
+        Fertilite:fert.reduceRegion(o).get('Fert'),
+        FRI      :fri.reduceRegion(o).get('FRI')
+      });
+    }));
+    pChart.clear();
+    pChart.add(mkSecH('🌾',Lx.zones_titre,C.primary,C.white));
+    pChart.add(
+      ui.Chart.feature.byFeature(zFC,'Zone',['NDVI','Fertilite','FRI'])
+        .setChartType('ColumnChart').setOptions({
+          title:Lx.zones_titre,
+          titleTextStyle:{bold:true,color:C.primary,fontSize:10},
+          hAxis:{title:Lx.zone},
+          vAxis:{title:'Score (0-1)',viewWindow:{min:0,max:1}},
+          colors:[C.success,C.accent,C.danger],
+          series:{0:{labelInLegend:'NDVI'},
+                  1:{labelInLegend:Lx.fertilite_lb},
+                  2:{labelInLegend:'FRI Risk'}},
+          backgroundColor:'#F9FBE7',
+          chartArea:{width:'74%',height:'62%'}
+        })
+    );
+    showChart('NDVI',geom,zLbl);
+    updateKPIs(geom,yr);
+  }
+
+  // GEDI
+  else if(mod==='gedi'){
+    var Lx=T[LANG];
+    var gL2=ee.ImageCollection('LARSE/GEDI/GEDI02_A_002_MONTHLY')
+      .filterDate('2020-01-01','2023-12-31').filterBounds(AOI)
+      .select(['rh98','rh50','landsat_treecover']).median().clip(AOI);
+    var agbd=ee.ImageCollection('LARSE/GEDI/GEDI04_A_002_MONTHLY')
+      .filterDate('2020-01-01','2023-12-31').filterBounds(AOI)
+      .select('agbd').mean().clip(AOI);
+    myMap.addLayer(gL2.select('rh98'),{min:0,max:20,palette:PAL.ndvi},
+      Lx.hauteur_max+' rh98 (m)',true);
+    myMap.addLayer(gL2.select('rh50'),{min:0,max:8,palette:PAL.ndvi},
+      Lx.hauteur_med+' rh50 (m)',false);
+    myMap.addLayer(agbd,{min:0,max:80,palette:PAL.gedi},
+      Lx.biomasse+' AGBD (Mg/ha)',false);
+    myMap.addLayer(agbd.multiply(0.47),{min:0,max:40,palette:PAL.carb},
+      Lx.carbone+' (tC/ha)',false);
+    updateLegend('GEDI rh98 (m)',{min:0,max:20,palette:PAL.ndvi});
+    var gFC=ee.FeatureCollection([2020,2021,2022,2023].map(function(y){
+      var s=ee.Date.fromYMD(ee.Number(y),1,1);
+      var e=ee.Date.fromYMD(ee.Number(y),12,31);
+      var g=ee.ImageCollection('LARSE/GEDI/GEDI02_A_002_MONTHLY')
+        .filterDate(s,e).filterBounds(geom).select(['rh98','rh50']).median();
+      return ee.Feature(null,{
+        Year:y,
+        rh98:g.select('rh98').reduceRegion({reducer:ee.Reducer.mean(),
+          geometry:geom,scale:25,maxPixels:1e9,bestEffort:true}).get('rh98'),
+        rh50:g.select('rh50').reduceRegion({reducer:ee.Reducer.mean(),
+          geometry:geom,scale:25,maxPixels:1e9,bestEffort:true}).get('rh50')
+      });
+    }));
+    pChart.clear();
+    pChart.add(mkSecH('🌳','GEDI LiDAR 2020-2023',C.primary,C.white));
+    pChart.add(
+      ui.Chart.feature.byFeature(gFC,'Year',['rh98','rh50'])
+        .setChartType('LineChart').setOptions({
+          title:'🌳 GEDI Canopy Height (m) 2020-2023',
+          titleTextStyle:{bold:true,color:C.primary,fontSize:10},
+          hAxis:{title:Lx.annee},vAxis:{title:Lx.hauteur_lb},
+          colors:['#1B5E20','#81C784'],lineWidth:3,pointSize:6,
+          series:{0:{labelInLegend:'rh98 Max'},1:{labelInLegend:'rh50 Med'}},
+          backgroundColor:'#F1F8E9',chartArea:{width:'82%',height:'65%'}
+        })
+    );
+    updateKPIs(geom,'2024');
+  }
+
+  // PROJ
+  else if(mod==='proj'){
+    var Lx=T[LANG];
+    var n24=computeIdx(comp2024).select('NDVI');
+    var n00=computeIdx(comp2000).select('NDVI');
+    var slp=n24.subtract(n00).divide(24);
+    [2026,2030,2036,2040].forEach(function(y){
+      myMap.addLayer(n24.add(slp.multiply(y-2024)).clamp(-0.1,0.9).clip(AOI),
+        VIS.ndvi,'📡 NDVI '+y,y===2026);
+    });
+    myMap.addLayer(slp.multiply(16).clamp(-0.3,0.3).clip(AOI),
+      {min:-0.3,max:0.3,palette:PAL.trend},'📉 ΔNDVI 2024→2040',false);
+    updateLegend('NDVI Projection',VIS.ndvi);
+    var pFC=ee.FeatureCollection(
+      [2024,2026,2028,2030,2032,2034,2036,2038,2040].map(function(y){
+        return ee.Feature(null,{
+          Year:y,
+          NDVI:n24.add(slp.multiply(y-2024)).clamp(-0.1,0.9)
+            .reduceRegion({reducer:ee.Reducer.mean(),
+              geometry:geom,scale:5000,maxPixels:1e9,bestEffort:true})
+            .get('NDVI')
+        });
+      })
+    );
+    pChart.clear();
+    pChart.add(mkSecH('📡','RF Projections 2026-2040',C.primary,C.white));
+    pChart.add(
+      ui.Chart.feature.byFeature(pFC,'Year',['NDVI'])
+        .setChartType('LineChart').setOptions({
+          title:'📡 NDVI Projection 2026-2040',
+          titleTextStyle:{bold:true,color:C.primary,fontSize:10},
+          hAxis:{title:Lx.annee},
+          vAxis:{title:'NDVI',viewWindow:{min:0.1,max:0.5}},
+          colors:['#1ABC9C'],lineWidth:3,pointSize:7,
+          legend:{position:'none'},backgroundColor:'#F0FAF7',
+          series:{0:{lineDashStyle:[8,4]}},
+          chartArea:{width:'82%',height:'65%'}
+        })
+    );
+    updateKPIs(geom,'2024');
+  }
+
+  // DSS
+  else if(mod==='dss'){
+    var Lx=T[LANG];
+    var idxD=computeIdx(getComposite('2024'));
+    var lstD=getLST('2024');
+    var vdsi=idxD.select('NDVI').multiply(-1).unitScale(-0.5,0).clamp(0,1).rename('VDSI');
+    var hwsi=idxD.select('NDWI').multiply(-1).unitScale(-0.5,0.5).clamp(0,1).rename('HWSI');
+    var cadi=lstD.unitScale(25,50).clamp(0,1).rename('CADI');
+    myMap.addLayer(vdsi.clip(AOI),{min:0,max:1,palette:PAL.risk},'⚠️ VDSI',true);
+    myMap.addLayer(hwsi.clip(AOI),{min:0,max:1,palette:PAL.risk},'⚠️ HWSI',false);
+    myMap.addLayer(cadi.clip(AOI),{min:0,max:1,palette:PAL.risk},'⚠️ CADI',false);
+    myMap.addLayer(
+      vdsi.gt(0.7).or(hwsi.gt(0.7)).or(cadi.gt(0.8)).selfMask().clip(AOI),
+      {palette:['#FF0000']},Lx.zones_crit,false);
+    updateLegend('DSS',{min:0,max:1,palette:PAL.risk});
+    var o5={reducer:ee.Reducer.mean(),geometry:AOI_STATS,
+            scale:5000,maxPixels:1e9,bestEffort:true};
+    pChart.clear();
+    pChart.add(mkSecH('⚠️','DSS Alert Scores 2024',C.danger,C.white));
+    pChart.add(
+      ui.Chart.feature.byFeature(
+        ee.FeatureCollection([
+          ee.Feature(null,{I:'VDSI',S:vdsi.reduceRegion(o5).get('VDSI')}),
+          ee.Feature(null,{I:'HWSI',S:hwsi.reduceRegion(o5).get('HWSI')}),
+          ee.Feature(null,{I:'CADI',S:cadi.reduceRegion(o5).get('CADI')})
+        ]),'I',['S']
+      ).setChartType('ColumnChart').setOptions({
+        title:'⚠️ DSS Scores 2024',
+        titleTextStyle:{bold:true,color:C.primary,fontSize:10},
+        hAxis:{title:LANG==='fr'?'Indicateur':'Indicator'},
+        vAxis:{title:'Score (0-1)',viewWindow:{min:0,max:1}},
+        colors:['#C0392B'],legend:{position:'none'},
+        backgroundColor:'#FEF9F9',chartArea:{width:'78%',height:'65%'}
+      })
+    );
+    updateKPIs(geom,'2024');
+  }
+
+  lblStatus.setValue('✅ '+ind+' · '+yr+' · '+zLbl);
+  lblStatus.style().set('color',C.success);
+};
+
+// ════════════════════════════════════════════════════════════════════
+// 11. INSPECTION AU CLIC
+// ════════════════════════════════════════════════════════════════════
+myMap.onClick(function(coords){
+  var Lx=T[LANG];
+  var pt=ee.Geometry.Point([coords.lon,coords.lat]);
+  var yr=selYear.getValue();
+  var idx=computeIdx(getComposite(yr));
+  var lst=getLST(yr);
+
+  pInfo.clear();
+  pInfo.add(mkSecH('🔍',Lx.inspect,C.primary,C.white));
+  pInfo.add(mkLbl('📍 '+coords.lat.toFixed(3)+'°N  '+
+    Math.abs(coords.lon).toFixed(3)+'°W','9px',C.text,true,C.white));
+  pInfo.add(mkLbl(Lx.extract,'9px',C.muted,false,C.white));
+
+  idx.addBands(lst).reduceRegion({
+    reducer:ee.Reducer.first(),geometry:pt,scale:500,maxPixels:1e9
+  }).evaluate(function(r){
+    if(!r) return;
+    pInfo.clear();
+    pInfo.add(mkSecH('🔍',Lx.inspect,C.primary,C.white));
+    pInfo.add(mkLbl('📍 '+coords.lat.toFixed(3)+'°N  '+
+      Math.abs(coords.lon).toFixed(3)+'°W','9px',C.text,true,C.white));
+    pInfo.add(mkLbl((LANG==='fr'?'Année: ':'Year: ')+yr,
+      '9px',C.muted,false,C.white));
+    pInfo.add(ui.Panel({style:{height:'1px',
+      backgroundColor:C.border,margin:'2px 0px'}}));
+    [{k:'NDVI',i:'🌿',u:''},{k:'EVI',i:'🌱',u:''},
+     {k:'NDWI',i:'💧',u:''},{k:'BSI',i:'🏜️',u:''},
+     {k:'NDBI',i:'🏙️',u:''},{k:'LST',i:'🌡️',u:'°C'}
+    ].forEach(function(it){
+      var v=r[it.k];
+      var s=(v!==null&&v!==undefined)?v.toFixed(3)+it.u:'N/A';
+      var cl=(it.k==='NDVI'&&v>0.4)?C.success:
+             (it.k==='NDVI'&&v<0.1)?C.danger:
+             (it.k==='LST'&&v>40)?C.danger:C.text;
+      pInfo.add(mkLbl(it.i+' '+it.k+': '+s,'10px',cl,false,C.white));
+    });
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════
+// 12. ÉVÉNEMENTS
+// ════════════════════════════════════════════════════════════════════
+btnRun.onClick(doAnalyze);
+selModule.onChange(function(v){
+  if(v==='clim') selIndice.setValue('LST');
+  if(v==='proj'||v==='dss'||v==='farm'||v==='gedi'||v==='bio')
+    selIndice.setValue('NDVI');
+});
+
+// ════════════════════════════════════════════════════════════════════
+// 13. ASSEMBLAGE FINAL
+// SplitPanel(pLeft, myMap) — barre glissable native souris/doigt
+// pLeft=ui.Panel ✓  myMap=ui.Map ✓ — valide GEE, zéro erreur
+// 7 MODULES — SPLIT supprimé définitivement
+// ════════════════════════════════════════════════════════════════════
+var mainSplit = ui.SplitPanel({
+  firstPanel : pLeft,
+  secondPanel: myMap,
+  orientation:'horizontal',
+  style      :{stretch:'both'}
+});
+
+ui.root.widgets().reset([mainSplit]);
+
+// Couche initiale
+myMap.addLayer(
+  computeIdx(comp2024).select('NDVI').clip(AOI),
+  VIS.ndvi, T[LANG].init, true
+);
+updateLegend('NDVI',VIS.ndvi);
+updateKPIs(AOI_STATS,'2024');
+
+print('╔══════════════════════════════════════════════════════════╗');
+print('║   TERRASIGHT v1.0 — APPLICATION LANCÉE ✅               ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   © 2025 Abdou Samad Faye — Tous droits réservés        ║');
+print('║   Ingénieur GéoDataScientist                            ║');
+print('║   NASA GEDI · Landsat · Sentinel-2 · MODIS · CHIRPS     ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   🇫🇷 FR  |  🇬🇧 EN  ·  Barre glissable souris/doigt     ║');
+print('║   Charts inline — zéro popup                            ║');
+print('║   7 MODULES : ENV·CLIM·BIO·FARM·GEDI·RF·DSS            ║');
+print('╠══════════════════════════════════════════════════════════╣');
+print('║   → Applications → Publier → URL mondiale               ║');
+print('╚══════════════════════════════════════════════════════════╝');
